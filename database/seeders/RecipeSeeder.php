@@ -7,6 +7,8 @@ use App\Models\Recipe;
 use App\Models\Step;
 use App\Models\StepImage;
 use App\Models\User;
+use Database\Factories\Support\PlaceholderImage;
+use Database\Seeders\Support\SeedPhoto;
 use Illuminate\Database\Seeder;
 
 class RecipeSeeder extends Seeder
@@ -27,6 +29,9 @@ class RecipeSeeder extends Seeder
             ->count(40)
             ->sequence(fn ($sequence) => [
                 'user_id' => $sequence->index === 0 ? $followeeId : $userIds->random(),
+                // レシピ名に合う料理写真があれば使い、なければ単色のプレースホルダー
+                'recipe_image_path' => fn (array $attributes) => SeedPhoto::storeForRecipe($attributes['title'])
+                    ?? PlaceholderImage::store('recipes', 'Recipe'),
             ])
             ->create()
             ->each(function (Recipe $recipe) {
@@ -46,6 +51,9 @@ class RecipeSeeder extends Seeder
                     if (fake()->boolean(40)) {
                         StepImage::factory()
                             ->count(fake()->numberBetween(1, 2))
+                            ->state(fn () => [
+                                'step_image_path' => SeedPhoto::storeRandomStep() ?? PlaceholderImage::store('steps', 'Step'),
+                            ])
                             ->create(['step_id' => $step->id]);
                     }
                 }
