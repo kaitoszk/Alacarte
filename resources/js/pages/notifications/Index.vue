@@ -60,14 +60,21 @@ const messageOf = (notification: AppNotification): string => {
                         :data-unread="notification.is_unread || undefined"
                     >
                         <Avatar class="size-10 shrink-0 overflow-hidden rounded-full">
-                            <AvatarImage v-if="notification.actor.user_image_url" :src="notification.actor.user_image_url" :alt="notification.actor.name" />
+                            <AvatarImage
+                                v-if="notification.actor.user_image_url"
+                                :src="notification.actor.user_image_url"
+                                :alt="notification.actor.name"
+                            />
                             <AvatarFallback class="rounded-full">{{ getInitials(notification.actor.name) }}</AvatarFallback>
                         </Avatar>
                         <div class="flex min-w-0 flex-1 flex-col gap-1">
                             <p class="text-sm">
-                                <span class="font-semibold">{{ notification.actor.name }}</span>さんが{{ messageOf(notification) }}
+                                <span class="font-semibold">{{ notification.actor.name }}</span
+                                >さんが{{ messageOf(notification) }}
                             </p>
-                            <p v-if="notification.type === 'comment'" class="truncate text-sm text-muted-foreground">{{ notification.comment.excerpt }}</p>
+                            <p v-if="notification.type === 'comment'" class="truncate text-sm text-muted-foreground">
+                                {{ notification.comment.excerpt }}
+                            </p>
                             <time :datetime="notification.created_at" class="text-xs text-muted-foreground">
                                 {{ formatRelativeTime(notification.created_at) }}
                             </time>

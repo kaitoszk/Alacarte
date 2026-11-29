@@ -118,7 +118,7 @@ const unreadLabel = computed(() => (unreadCount.value > 99 ? '99+' : String(unre
                             <Bell class="h-5 w-5" />
                             <span
                                 v-if="unreadCount > 0"
-                                class="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-none font-semibold text-primary-foreground"
+                                class="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground"
                                 aria-hidden="true"
                             >
                                 {{ unreadLabel }}
