@@ -59,18 +59,28 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: user.value.name, 
                 </Button>
             </section>
 
-            <dl class="grid grid-cols-3 divide-x rounded-xl border bg-card text-center">
+            <dl class="grid grid-cols-3 divide-x overflow-hidden rounded-xl border bg-card text-center">
                 <div class="py-3">
                     <dt class="text-xs text-muted-foreground">レシピ</dt>
                     <dd class="text-lg font-bold">{{ user.recipes_count }}</dd>
                 </div>
-                <div class="py-3">
+                <div class="relative py-3 hover:bg-accent">
                     <dt class="text-xs text-muted-foreground">フォロー中</dt>
-                    <dd class="text-lg font-bold">{{ user.followings_count }}</dd>
+                    <dd class="text-lg font-bold">
+                        <!-- セル全体をクリックできるよう、リンクを after で広げる -->
+                        <Link :href="route('users.following', { user: user.handle })" class="after:absolute after:inset-0">{{
+                            user.followings_count
+                        }}</Link>
+                    </dd>
                 </div>
-                <div class="py-3">
+                <div class="relative py-3 hover:bg-accent">
                     <dt class="text-xs text-muted-foreground">フォロワー</dt>
-                    <dd class="text-lg font-bold">{{ user.followers_count }}</dd>
+                    <dd class="text-lg font-bold">
+                        <!-- セル全体をクリックできるよう、リンクを after で広げる -->
+                        <Link :href="route('users.followers', { user: user.handle })" class="after:absolute after:inset-0">{{
+                            user.followers_count
+                        }}</Link>
+                    </dd>
                 </div>
             </dl>
 
