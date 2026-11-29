@@ -31,6 +31,8 @@ erDiagram
     users ||--o{ recipe_comment_goods : ""
     users ||--o{ meal_plans : ""
     recipes ||--o{ meal_plans : ""
+    users ||--o{ recipe_views : ""
+    recipes ||--o{ recipe_views : ""
 
     users {
         bigint id PK
@@ -107,6 +109,13 @@ erDiagram
         bigint recipe_id FK
         date date "作る日"
     }
+
+    recipe_views {
+        bigint id PK
+        bigint user_id FK
+        bigint recipe_id FK
+        timestamp viewed_at "最後に見た時刻"
+    }
 ```
 
 ## テーブル一覧
@@ -127,6 +136,7 @@ erDiagram
 | 12 | admin_users | 管理者ユーザー情報 | △ 後回し |
 | 13 | recipe_categories | カテゴリ | × 除外（後述） |
 | 14 | meal_plans | 献立情報 | ○ |
+| 15 | recipe_views | レシピ閲覧履歴 | ○ |
 
 ## マイグレーション作成順（依存順）
 
@@ -141,7 +151,8 @@ erDiagram
 9. recipe_comment_goods
 10. carts
 11. meal_plans
-12. admin_users（後回し分）
+12. recipe_views
+13. admin_users（後回し分）
 
 ---
 
@@ -309,6 +320,20 @@ users とほぼ同一構造（handle なし、image_path）。
 | created_at / updated_at | timestamp | ○ | |
 
 - `(user_id, date, recipe_id)` 複合ユニーク（同じ日に同じレシピを二重登録させない）
+
+## 15. recipe_views / レシピ閲覧履歴
+
+「最近見たレシピ」（`/history`）のための閲覧履歴。ログインユーザーが公開済みレシピの詳細を開いたときだけ記録する（下書きのプレビュー・未ログインは記録しない）。
+同じレシピは1件にまとめ、見るたびに viewed_at を更新する（upsert）。表示は viewed_at の新しい順に直近20件で、古い行は消さずに残す。
+
+| カラム | 型 | Null | 制約・備考 |
+|---|---|---|---|
+| id | bigint unsigned | | PK, AI |
+| user_id | bigint unsigned | | FK → users.id, onDelete cascade |
+| recipe_id | bigint unsigned | | FK → recipes.id, onDelete cascade（レシピはソフトデリートのため行は残る。表示時に除外する） |
+| viewed_at | timestamp | | 最後に見た時刻。created_at / updated_at は持たない |
+
+- `(user_id, recipe_id)` 複合ユニーク（同じレシピの履歴を1件にまとめる）
 
 ## Topページ2フィードのクエリ方針
 
