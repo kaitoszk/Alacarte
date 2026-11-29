@@ -5,6 +5,7 @@ use App\Http\Controllers\CommentGoodController;
 use App\Http\Controllers\DraftController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\FollowController;
+use App\Http\Controllers\FollowListController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MealPlanCartController;
@@ -69,6 +70,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::resource('recipes', RecipeController::class)->only(['index', 'show']);
 
 Route::get('users/{user}', [UserController::class, 'show'])->name('users.show');
+Route::get('users/{user}/following', [FollowListController::class, 'following'])->name('users.following');
+Route::get('users/{user}/followers', [FollowListController::class, 'followers'])->name('users.followers');
 
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';

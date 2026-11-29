@@ -20,6 +20,8 @@ class UserSummaryResource extends JsonResource
             'name' => $this->name,
             'handle' => $this->handle,
             'user_image_url' => $this->user_image_path ? Storage::url($this->user_image_path) : null,
+            // フォロー一覧で withExists を通したときだけ含まれる
+            'is_following' => $this->whenHas('is_following', fn ($value) => (bool) $value),
         ];
     }
 }
