@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Follow\FollowUserAction;
 use App\Models\Follow;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -10,16 +11,13 @@ use Illuminate\Http\Request;
 class FollowController extends Controller
 {
     /**
-     * ユーザーをフォローする。二重フォローしても1件になるよう firstOrCreate を使う。
+     * ユーザーをフォローする。
      */
-    public function store(Request $request, User $user): RedirectResponse
+    public function store(Request $request, User $user, FollowUserAction $action): RedirectResponse
     {
         $this->authorize('create', [Follow::class, $user]);
 
-        Follow::firstOrCreate([
-            'follower_id' => $request->user()->id,
-            'followed_id' => $user->id,
-        ]);
+        $action->handle($request->user(), $user);
 
         return back();
     }
