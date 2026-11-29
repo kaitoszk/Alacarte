@@ -208,8 +208,9 @@ const submit = (publish: boolean) => {
             <InputError :message="form.errors.ingredients" />
 
             <div v-for="(ingredient, index) in form.ingredients" :key="index" class="flex flex-col gap-1">
-                <div class="flex items-start gap-2">
-                    <div class="min-w-0 flex-1">
+                <!-- スマホ幅では材料名を1段目の全幅にし、分量とボタンを2段目に送る -->
+                <div class="flex flex-wrap items-start gap-2 sm:flex-nowrap">
+                    <div class="w-full min-w-0 sm:w-auto sm:flex-1">
                         <Input
                             type="text"
                             maxlength="255"
@@ -219,7 +220,7 @@ const submit = (publish: boolean) => {
                         />
                         <InputError :message="errors[`ingredients.${index}.name`]" />
                     </div>
-                    <div class="w-24 sm:w-32">
+                    <div class="min-w-0 flex-1 sm:w-32 sm:flex-none">
                         <Input type="text" maxlength="255" v-model="ingredient.quantity" placeholder="3個" :aria-label="`材料${index + 1}の分量`" />
                         <InputError :message="errors[`ingredients.${index}.quantity`]" />
                     </div>
