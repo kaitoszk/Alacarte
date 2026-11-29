@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { login } from './helpers';
+import { login, testUser } from './helpers';
 
 // iPhone 13（390px）より狭い 375px（iPhone SE など）でも崩れないことを見る
 test.use({ viewport: { width: 375, height: 667 } });
@@ -42,7 +42,7 @@ test.describe('ログイン', () => {
 
     test('マイページが横にはみ出さない', async ({ page }) => {
         // login() はマイページで止まる
-        await expect(page.getByRole('heading', { name: 'Test User' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: testUser().name, exact: true })).toBeVisible();
         await expectNoHorizontalOverflow(page);
     });
 

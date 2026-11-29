@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             RecipeSeeder::class,
             EngagementSeeder::class,
+            MobileTestUserSeeder::class,
         ]);
     }
 }

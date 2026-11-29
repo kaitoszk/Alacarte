@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { login } from './helpers';
+import { login, testUser } from './helpers';
 
 /**
  * ページ上で発生したコンソールエラーと未処理例外を集める。
@@ -196,7 +196,7 @@ test('ログインするとマイページに自分の情報が出る', async ({
 
     await login(page);
 
-    await expect(page.getByRole('heading', { name: 'Test User' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: testUser().name, exact: true })).toBeVisible();
     await expect(page.getByText('フォロー中')).toBeVisible();
     // 自分のプロフィールにフォローボタンは出ない
     await expect(page.getByRole('button', { name: /^フォロー/ })).toHaveCount(0);
