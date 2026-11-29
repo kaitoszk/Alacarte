@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -51,3 +52,13 @@ test('開発中（APP_DEBUG=true）は ErrorPage を使わない', function () {
     expect($response->headers->get('X-Inertia'))->toBeNull();
     expect($response->getContent())->not->toContain('ErrorPage');
 });
+
+test('419（CSRF 切れ）はフラッシュ付きで前の画面に戻る', function (bool $debug) {
+    config(['app.debug' => $debug]);
+    Route::middleware('web')->post('/_test/419', fn () => throw new TokenMismatchException);
+
+    $this->from(route('recipes.index'))
+        ->post('/_test/419')
+        ->assertRedirect(route('recipes.index'))
+        ->assertSessionHas('error', 'ページの有効期限が切れました。もう一度お試しください');
+})->with(['本番' => false, '開発中' => true]);

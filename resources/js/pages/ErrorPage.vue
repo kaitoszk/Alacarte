@@ -31,10 +31,7 @@ const message = computed(() => messages[props.status]);
             <h1 class="text-xl font-semibold">{{ message.title }}</h1>
             <p class="text-sm text-muted-foreground">{{ message.description }}</p>
         </div>
-        <Link
-            :href="route('home')"
-            class="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-        >
+        <Link :href="route('home')" class="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
             トップへ戻る
         </Link>
     </div>

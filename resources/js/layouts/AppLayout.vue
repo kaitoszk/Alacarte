@@ -15,6 +15,7 @@ withDefaults(defineProps<Props>(), {
 const page = usePage<SharedData>();
 const flashSuccess = computed(() => page.props.flash.success);
 const flashInfo = computed(() => page.props.flash.info);
+const flashError = computed(() => page.props.flash.error);
 </script>
 
 <template>
@@ -28,6 +29,13 @@ const flashInfo = computed(() => page.props.flash.info);
         </div>
         <div v-if="flashInfo" role="status" class="mx-4 mt-4 max-w-2xl rounded-lg border bg-muted px-4 py-2 text-sm text-muted-foreground">
             {{ flashInfo }}
+        </div>
+        <div
+            v-if="flashError"
+            role="alert"
+            class="mx-4 mt-4 max-w-2xl rounded-lg border border-destructive bg-destructive/10 px-4 py-2 text-sm text-destructive"
+        >
+            {{ flashError }}
         </div>
         <slot />
     </AppLayout>
