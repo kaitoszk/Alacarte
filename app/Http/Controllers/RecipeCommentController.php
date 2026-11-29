@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Comment\PostRecipeCommentAction;
 use App\Http\Requests\StoreRecipeCommentRequest;
 use App\Models\Recipe;
 use App\Models\RecipeComment;
@@ -12,15 +13,12 @@ class RecipeCommentController extends Controller
     /**
      * レシピにコメントを投稿する。
      */
-    public function store(StoreRecipeCommentRequest $request, Recipe $recipe): RedirectResponse
+    public function store(StoreRecipeCommentRequest $request, Recipe $recipe, PostRecipeCommentAction $action): RedirectResponse
     {
         $this->authorize('create', RecipeComment::class);
         $this->authorize('interact', $recipe);
 
-        $recipe->comments()->create([
-            'user_id' => $request->user()->id,
-            'description' => $request->validated('description'),
-        ]);
+        $action->handle($request->user(), $recipe, $request->validated('description'));
 
         return back();
     }
