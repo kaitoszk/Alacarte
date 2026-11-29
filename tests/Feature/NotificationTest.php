@@ -139,3 +139,107 @@ test('未ログイン時の auth.unread_notifications_count は 0 になる', fu
     $this->get(route('home'))
         ->assertInertia(fn ($page) => $page->where('auth.unread_notifications_count', 0));
 });
+
+test('通知一覧に3種類の通知が新しい順で渡される', function () {
+    $user = User::factory()->create();
+    $recipe = Recipe::factory()->for($user)->create(['title' => '肉じゃが']);
+    $actor = User::factory()->create();
+
+    $this->travelTo(now()->subMinutes(3));
+    $this->actingAs($actor)->post(route('follows.store', $user));
+    $this->travelTo(now()->addMinute());
+    $this->actingAs($actor)->post(route('comments.store', $recipe), ['description' => str_repeat('あ', 50)]);
+    $this->travelTo(now()->addMinute());
+    $this->actingAs($actor)->post(route('favorites.store', $recipe));
+    $this->travelBack();
+
+    $this->actingAs($user)
+        ->get(route('notifications.index'))
+        ->assertInertia(fn ($page) => $page
+            ->component('notifications/Index')
+            ->has('notifications.data', 3)
+            ->where('notifications.data.0.type', 'favorite')
+            ->where('notifications.data.0.recipe', ['id' => $recipe->id, 'title' => '肉じゃが'])
+            ->missing('notifications.data.0.comment')
+            ->where('notifications.data.1.type', 'comment')
+            ->where('notifications.data.1.comment.excerpt', str_repeat('あ', 40).'…')
+            ->where('notifications.data.2.type', 'follow')
+            ->missing('notifications.data.2.recipe')
+            ->has('notifications.data.2.actor', fn ($actorProp) => $actorProp
+                ->where('id', $actor->id)
+                ->where('name', $actor->name)
+                ->where('handle', $actor->handle)
+                ->where('user_image_url', null)
+            )
+            ->where('notifications.data.2.is_unread', true)
+        );
+});
+
+test('通知一覧を開くと未読がすべて既読になり、そのレスポンスの未読数は 0 になる', function () {
+    $user = User::factory()->create();
+    $others = User::factory()->count(21)->create();
+    foreach ($others as $other) {
+        $this->actingAs($other)->post(route('follows.store', $user));
+    }
+
+    $this->actingAs($user)
+        ->get(route('home'))
+        ->assertInertia(fn ($page) => $page->where('auth.unread_notifications_count', 21));
+
+    // 1ページ目（20件）だけでなく2ページ目の分も既読になる
+    $this->actingAs($user)
+        ->get(route('notifications.index'))
+        ->assertInertia(fn ($page) => $page
+            ->has('notifications.data', 20)
+            ->where('notifications.data.0.is_unread', true)
+            ->where('auth.unread_notifications_count', 0)
+        );
+
+    expect($user->unreadNotifications()->count())->toBe(0);
+
+    $this->actingAs($user)
+        ->get(route('notifications.index'))
+        ->assertInertia(fn ($page) => $page->where('notifications.data.0.is_unread', false));
+});
+
+test('他人宛ての通知は一覧に出ず、既読にもならない', function () {
+    $user = User::factory()->create();
+    $other = User::factory()->create();
+    $actor = User::factory()->create();
+    $this->actingAs($actor)->post(route('follows.store', $other));
+
+    $this->actingAs($user)
+        ->get(route('notifications.index'))
+        ->assertInertia(fn ($page) => $page->has('notifications.data', 0));
+
+    expect($other->unreadNotifications()->count())->toBe(1);
+});
+
+test('退会したユーザーや削除されたレシピ・コメントの通知は一覧に出ない', function () {
+    $user = User::factory()->create();
+    $recipe = Recipe::factory()->for($user)->create();
+    $deletedRecipe = Recipe::factory()->for($user)->create();
+    $leaver = User::factory()->create();
+    $actor = User::factory()->create();
+
+    $this->actingAs($leaver)->post(route('follows.store', $user));
+    $this->actingAs($actor)->post(route('favorites.store', $deletedRecipe));
+    $this->actingAs($actor)->post(route('comments.store', $recipe), ['description' => '消すコメント']);
+    $this->actingAs($actor)->post(route('follows.store', $user));
+
+    $leaver->delete();
+    $deletedRecipe->delete();
+    RecipeComment::firstOrFail()->delete();
+
+    $this->actingAs($user)
+        ->get(route('notifications.index'))
+        ->assertInertia(fn ($page) => $page
+            ->has('notifications.data', 1)
+            ->where('notifications.data.0.type', 'follow')
+            ->where('notifications.data.0.actor.id', $actor->id)
+        );
+});
+
+test('未ログインでは通知一覧を開けない', function () {
+    $this->get(route('notifications.index'))->assertRedirect(route('login'));
+});
