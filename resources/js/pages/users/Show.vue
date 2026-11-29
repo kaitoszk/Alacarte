@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import EmptyState from '@/components/EmptyState.vue';
+import FollowButton from '@/components/FollowButton.vue';
 import Pagination from '@/components/Pagination.vue';
 import RecipeCard from '@/components/recipes/RecipeCard.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -8,8 +9,8 @@ import { useInitials } from '@/composables/useInitials';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import type { Paginated, Recipe, UserProfile } from '@/types/recipe';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { Plus, UserCheck, UserPlus, UtensilsCrossed } from 'lucide-vue-next';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Plus, UtensilsCrossed } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 const props = defineProps<{
@@ -27,19 +28,6 @@ const isMe = computed(() => page.props.auth.user?.id === user.value.id);
 
 /** フォローボタンは自分自身とゲストには出さない */
 const canFollow = computed(() => isLoggedIn.value && !isMe.value);
-
-const toggleFollow = () => {
-    const params = { user: user.value.handle };
-    const options = { preserveScroll: true };
-
-    if (props.isFollowing) {
-        router.delete(route('follows.destroy', params), options);
-
-        return;
-    }
-
-    router.post(route('follows.store', params), {}, options);
-};
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: user.value.name, href: route('users.show', { user: user.value.handle }) }]);
 </script>
@@ -63,29 +51,36 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: user.value.name, 
                     </div>
                 </div>
 
-                <Button v-if="canFollow" :variant="isFollowing ? 'secondary' : 'default'" class="gap-1.5" @click="toggleFollow">
-                    <UserCheck v-if="isFollowing" class="h-4 w-4" />
-                    <UserPlus v-else class="h-4 w-4" />
-                    {{ isFollowing ? 'フォロー中' : 'フォロー' }}
-                </Button>
+                <!-- フォロー後はフォロワー数だけを取り直す -->
+                <FollowButton v-if="canFollow" :handle="user.handle" :is-following="isFollowing" :only="['user']" />
 
                 <Button v-else-if="isMe" as-child>
                     <Link :href="route('recipes.create')"><Plus class="h-4 w-4" />レシピを投稿</Link>
                 </Button>
             </section>
 
-            <dl class="grid grid-cols-3 divide-x rounded-xl border bg-card text-center">
+            <dl class="grid grid-cols-3 divide-x overflow-hidden rounded-xl border bg-card text-center">
                 <div class="py-3">
                     <dt class="text-xs text-muted-foreground">レシピ</dt>
                     <dd class="text-lg font-bold">{{ user.recipes_count }}</dd>
                 </div>
-                <div class="py-3">
+                <div class="relative py-3 hover:bg-accent">
                     <dt class="text-xs text-muted-foreground">フォロー中</dt>
-                    <dd class="text-lg font-bold">{{ user.followings_count }}</dd>
+                    <dd class="text-lg font-bold">
+                        <!-- セル全体をクリックできるよう、リンクを after で広げる -->
+                        <Link :href="route('users.following', { user: user.handle })" class="after:absolute after:inset-0">{{
+                            user.followings_count
+                        }}</Link>
+                    </dd>
                 </div>
-                <div class="py-3">
+                <div class="relative py-3 hover:bg-accent">
                     <dt class="text-xs text-muted-foreground">フォロワー</dt>
-                    <dd class="text-lg font-bold">{{ user.followers_count }}</dd>
+                    <dd class="text-lg font-bold">
+                        <!-- セル全体をクリックできるよう、リンクを after で広げる -->
+                        <Link :href="route('users.followers', { user: user.handle })" class="after:absolute after:inset-0">{{
+                            user.followers_count
+                        }}</Link>
+                    </dd>
                 </div>
             </dl>
 

@@ -5,6 +5,8 @@ export interface UserSummary {
     name: string;
     handle: string;
     user_image_url: string | null;
+    /** フォロー一覧でログイン中のときだけ含まれる。閲覧者がこの人をフォローしているか */
+    is_following?: boolean;
 }
 
 /** プロフィール画面で使う、件数付きのユーザー情報 */

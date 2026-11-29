@@ -569,3 +569,18 @@ test('買い物リストで別レシピの同じ材料が1行にまとまり、�
 
     expect(errors).toEqual([]);
 });
+
+test('プロフィールのフォロワー数からフォロワー一覧へ移動できる', async ({ page }) => {
+    const errors = collectPageErrors(page);
+
+    await login(page);
+
+    // 件数は前のテストや開発DBの状態で変わるため数えず、遷移と表示だけを確認する
+    await page.locator('dl div', { hasText: 'フォロワー' }).getByRole('link').click();
+    await page.waitForURL('**/users/*/followers');
+
+    await expect(page.getByRole('link', { name: /^フォロワー \d+$/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /^フォロー中 \d+$/ })).toBeVisible();
+
+    expect(errors).toEqual([]);
+});
