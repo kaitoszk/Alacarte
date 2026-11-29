@@ -24,7 +24,7 @@ class CartController extends Controller
     public function index(Request $request): Response
     {
         $groups = $request->user()->carts()
-            ->with(['recipe' => fn ($recipe) => $recipe->withTrashed()])
+            ->with(['recipe' => fn ($recipe) => $recipe->withTrashed()->with('user')])
             ->orderBy('order_number')
             ->get()
             ->groupBy('recipe_id')
@@ -33,7 +33,8 @@ class CartController extends Controller
                 'recipe' => [
                     'id' => $items->first()->recipe->id,
                     'title' => $items->first()->recipe->title,
-                    'is_deleted' => $items->first()->recipe->trashed(),
+                    // 作者が退会したレシピも詳細を開けないので、削除されたレシピと同じ扱いにする
+                    'is_deleted' => $items->first()->recipe->trashed() || $items->first()->recipe->user === null,
                 ],
                 'items' => CartResource::collection($items)->resolve($request),
             ])

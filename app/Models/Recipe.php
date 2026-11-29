@@ -60,20 +60,25 @@ class Recipe extends Model
         return $this->hasMany(Favorite::class);
     }
 
+    /**
+     * 退会（ソフトデリート）したユーザーのコメントは表示にも件数にも含めないため、ここで除く。
+     * withCount('comments') もこのリレーションを通るので、一覧のコメント数もまとめて揃う。
+     */
     public function comments(): HasMany
     {
-        return $this->hasMany(RecipeComment::class);
+        return $this->hasMany(RecipeComment::class)->whereHas('user');
     }
 
     /**
-     * 公開済みのレシピに絞る（下書きを除く）。公開側の一覧・件数には必ず付ける。
+     * 公開中のレシピに絞る（下書きと、退会したユーザーのレシピを除く）。公開側の一覧・件数には必ず付ける。
+     * 退会はユーザーのソフトデリートなので、whereHas('user') で作者が残っているものだけにする。
      *
      * @param  Builder<Recipe>  $query
      * @return Builder<Recipe>
      */
     public function scopePublished(Builder $query): Builder
     {
-        return $query->whereNotNull('published_at');
+        return $query->whereNotNull('published_at')->whereHas('user');
     }
 
     /**

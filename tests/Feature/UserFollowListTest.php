@@ -110,3 +110,27 @@ test('存在しない handle は404になる', function () {
     $this->get('/users/no-such-user/following')->assertNotFound();
     $this->get('/users/no-such-user/followers')->assertNotFound();
 });
+
+test('退会したユーザーはフォロー中・フォロワー一覧にも件数にも出ない', function () {
+    $user = User::factory()->create();
+    [$kept, $withdrawn] = User::factory()->count(2)->create();
+
+    foreach ([$kept, $withdrawn] as $other) {
+        Follow::factory()->create(['follower_id' => $user->id, 'followed_id' => $other->id]);
+        Follow::factory()->create(['follower_id' => $other->id, 'followed_id' => $user->id]);
+    }
+    $withdrawn->delete();
+
+    $this->get(route('users.following', $user))
+        ->assertInertia(fn ($page) => $page
+            ->where('user.data.followings_count', 1)
+            ->where('user.data.followers_count', 1)
+            ->has('users.data', 1)
+            ->where('users.data.0.id', $kept->id)
+        );
+    $this->get(route('users.followers', $user))
+        ->assertInertia(fn ($page) => $page
+            ->has('users.data', 1)
+            ->where('users.data.0.id', $kept->id)
+        );
+});
