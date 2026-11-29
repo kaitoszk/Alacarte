@@ -3,6 +3,8 @@ import type { LucideIcon } from 'lucide-vue-next';
 export interface Auth {
     /** 未ログイン時は null */
     user: User | null;
+    /** 未読の通知数。未ログイン時は 0 */
+    unread_notifications_count: number;
 }
 
 export interface BreadcrumbItem {

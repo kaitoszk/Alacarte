@@ -118,3 +118,24 @@ test('フォローを解除しても通知は残る', function () {
 
     expect($target->notifications)->toHaveCount(1);
 });
+
+test('共有 props の auth.unread_notifications_count に未読の通知数が入る', function () {
+    $user = User::factory()->create();
+    $recipe = Recipe::factory()->for($user)->create();
+    $others = User::factory()->count(2)->create();
+
+    foreach ($others as $other) {
+        $this->actingAs($other)->post(route('follows.store', $user));
+    }
+    $this->actingAs($others[0])->post(route('favorites.store', $recipe));
+    $user->notifications()->latest()->first()->markAsRead();
+
+    $this->actingAs($user)
+        ->get(route('home'))
+        ->assertInertia(fn ($page) => $page->where('auth.unread_notifications_count', 2));
+});
+
+test('未ログイン時の auth.unread_notifications_count は 0 になる', function () {
+    $this->get(route('home'))
+        ->assertInertia(fn ($page) => $page->where('auth.unread_notifications_count', 0));
+});
