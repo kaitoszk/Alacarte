@@ -9,7 +9,7 @@ import UserMenuContent from '@/components/UserMenuContent.vue';
 import { getInitials } from '@/composables/useInitials';
 import type { BreadcrumbItem as BreadcrumbItemType, NavItem, SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
-import { CalendarDays, Heart, Home, Menu, Plus, ShoppingCart, UtensilsCrossed } from 'lucide-vue-next';
+import { Bell, CalendarDays, Heart, Home, Menu, Plus, ShoppingCart, UtensilsCrossed } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 interface Props {
@@ -42,6 +42,9 @@ const isActive = (href: string): boolean => {
 
     return href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`);
 };
+
+const unreadCount = computed(() => auth.value.unread_notifications_count);
+const unreadLabel = computed(() => (unreadCount.value > 99 ? '99+' : String(unreadCount.value)));
 </script>
 
 <template>
@@ -110,6 +113,19 @@ const isActive = (href: string): boolean => {
 
             <div class="ml-auto flex items-center gap-2">
                 <template v-if="auth.user">
+                    <Button variant="ghost" size="icon" class="relative h-9 w-9" as-child>
+                        <Link :href="route('notifications.index')" :aria-label="unreadCount > 0 ? `通知（未読${unreadLabel}件）` : '通知'">
+                            <Bell class="h-5 w-5" />
+                            <span
+                                v-if="unreadCount > 0"
+                                class="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground"
+                                aria-hidden="true"
+                            >
+                                {{ unreadLabel }}
+                            </span>
+                        </Link>
+                    </Button>
+
                     <Button size="sm" class="hidden sm:inline-flex" as-child>
                         <Link :href="route('recipes.create')"><Plus class="h-4 w-4" />レシピを投稿</Link>
                     </Button>

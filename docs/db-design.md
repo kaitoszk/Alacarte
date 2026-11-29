@@ -33,6 +33,7 @@ erDiagram
     recipes ||--o{ meal_plans : ""
     users ||--o{ recipe_views : ""
     recipes ||--o{ recipe_views : ""
+    users ||--o{ notifications : "notifiable"
 
     users {
         bigint id PK
@@ -116,6 +117,15 @@ erDiagram
         bigint recipe_id FK
         timestamp viewed_at "最後に見た時刻"
     }
+
+    notifications {
+        uuid id PK
+        string type "follow / comment / favorite"
+        string notifiable_type
+        bigint notifiable_id
+        text data "関連する ID の JSON"
+        timestamp read_at
+    }
 ```
 
 ## テーブル一覧
@@ -137,6 +147,7 @@ erDiagram
 | 13 | recipe_categories | カテゴリ | × 除外（後述） |
 | 14 | meal_plans | 献立情報 | ○ |
 | 15 | recipe_views | レシピ閲覧履歴 | ○ |
+| 16 | notifications | 通知 | ○ |
 
 ## マイグレーション作成順（依存順）
 
@@ -152,7 +163,8 @@ erDiagram
 10. carts
 11. meal_plans
 12. recipe_views
-13. admin_users（後回し分）
+13. notifications
+14. admin_users（後回し分）
 
 ---
 
@@ -334,6 +346,26 @@ users とほぼ同一構造（handle なし、image_path）。
 | viewed_at | timestamp | | 最後に見た時刻。created_at / updated_at は持たない |
 
 - `(user_id, recipe_id)` 複合ユニーク（同じレシピの履歴を1件にまとめる）
+
+## 16. notifications / 通知
+
+Laravel 標準の database 通知（`php artisan make:notifications-table` で生成）。フォローされた・自分のレシピにコメントが付いた・自分のレシピがお気に入りされた、の3種類を記録する。自分自身の操作では作らない。
+キューは使わず、操作と同じリクエスト内で書き込む。ヘッダーに未読数を出し、通知一覧（`/notifications`）を開くと未読をすべて既読にする。古い行は消さない。
+
+**設計方針の例外**: Laravel 標準に合わせ、PK は uuid、通知先は polymorphic（`notifiable_type` / `notifiable_id`）で FK 制約を張らない。
+
+| カラム | 型 | Null | 制約・備考 |
+|---|---|---|---|
+| id | char(36) | | PK（uuid） |
+| type | varchar(255) | | `follow` / `comment` / `favorite`。クラス名を変えても読めるよう、各 Notification の `databaseType()` で短い名前を保存する |
+| notifiable_type / notifiable_id | varchar(255) / bigint unsigned | | 通知を受け取るユーザー（`App\Models\User`）。複合インデックス |
+| data | text | | 関連する ID だけの JSON。follow: `actor_id` / comment: `actor_id, recipe_id, comment_id` / favorite: `actor_id, recipe_id` |
+| read_at | timestamp | ○ | 既読にした時刻。null なら未読 |
+| created_at / updated_at | timestamp | ○ | |
+
+- 名前やレシピタイトルは保存せず、一覧の表示時に ID から種類ごとにまとめて引く（名前の変更を反映するため）
+- フォロー解除・お気に入り解除・コメント削除をしても通知は消さない。退会したユーザーや削除されたレシピ・コメントを指す通知は、一覧の表示時に除く
+- 同じ相手が解除→再操作した場合の重複はまとめない（二重操作は firstOrCreate で新しく作られたときだけ通知するので増えない）
 
 ## Topページ2フィードのクエリ方針
 

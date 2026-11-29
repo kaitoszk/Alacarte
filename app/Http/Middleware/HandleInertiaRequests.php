@@ -46,6 +46,8 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 // data で包まずに渡す（フロントは auth.user.xxx で参照している）
                 'user' => $request->user() ? (new AuthUserResource($request->user()))->resolve($request) : null,
+                // 描画の直前に評価されるので、通知一覧で既読にしたあとの件数になる
+                'unread_notifications_count' => fn () => $request->user()?->unreadNotifications()->count() ?? 0,
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

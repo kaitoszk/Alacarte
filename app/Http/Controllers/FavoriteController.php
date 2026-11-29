@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Favorite\FavoriteRecipeAction;
 use App\Http\Resources\RecipeResource;
 use App\Models\Favorite;
 use App\Models\Recipe;
@@ -34,14 +35,14 @@ class FavoriteController extends Controller
     }
 
     /**
-     * お気に入りに登録する。二重登録しても1件になるよう firstOrCreate を使う。
+     * お気に入りに登録する。
      */
-    public function store(Request $request, Recipe $recipe): RedirectResponse
+    public function store(Request $request, Recipe $recipe, FavoriteRecipeAction $action): RedirectResponse
     {
         $this->authorize('create', Favorite::class);
         $this->authorize('interact', $recipe);
 
-        $request->user()->favorites()->firstOrCreate(['recipe_id' => $recipe->id]);
+        $action->handle($request->user(), $recipe);
 
         return back();
     }

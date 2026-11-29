@@ -584,3 +584,18 @@ test('プロフィールのフォロワー数からフォロワー一覧へ移�
 
     expect(errors).toEqual([]);
 });
+
+test('ヘッダーの通知ベルから通知一覧へ移動でき、未読数のバッジが消える', async ({ page }) => {
+    const errors = collectPageErrors(page);
+
+    await login(page);
+
+    // 未読数は開発DBの状態で変わるため数えず、遷移と、一覧を開いたあとのバッジだけを確認する
+    await page.getByRole('link', { name: /^通知/ }).click();
+    await page.waitForURL('**/notifications');
+
+    await expect(page.getByRole('heading', { name: '通知', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: '通知', exact: true })).toBeVisible();
+
+    expect(errors).toEqual([]);
+});

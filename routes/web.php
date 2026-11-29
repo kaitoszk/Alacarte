@@ -10,6 +10,7 @@ use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MealPlanCartController;
 use App\Http\Controllers\MealPlanController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\RandomRecipeController;
 use App\Http\Controllers\RecipeByIngredientsController;
 use App\Http\Controllers\RecipeCommentController;
@@ -38,6 +39,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('drafts', [DraftController::class, 'index'])->name('drafts.index');
 
     Route::get('history', [HistoryController::class, 'index'])->name('history.index');
+
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
 
     Route::get('favorites', [FavoriteController::class, 'index'])->name('favorites.index');
     Route::post('recipes/{recipe}/favorite', [FavoriteController::class, 'store'])->middleware('throttle:writes')->name('favorites.store');
