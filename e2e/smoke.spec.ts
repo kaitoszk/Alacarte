@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { login, testUser } from './helpers';
 
 /**
  * ページ上で発生したコンソールエラーと未処理例外を集める。
@@ -18,9 +19,10 @@ const collectPageErrors = (page: Page): string[] => {
     });
 
     page.on('requestfailed', (request) => {
-        // 遅延読み込み中の画像が画面遷移で中断されたもの（ERR_ABORTED）は描画の不具合ではないので拾わない。
+        // 画面遷移で中断されたリクエスト（Chromium は ERR_ABORTED、WebKit は cancelled）は描画の不具合ではないので拾わない。
         // 404 などの読み込み失敗は console.error 側に出る
-        if (request.failure()?.errorText === 'net::ERR_ABORTED') {
+        const errorText = request.failure()?.errorText;
+        if (errorText === 'net::ERR_ABORTED' || errorText === 'cancelled') {
             return;
         }
         errors.push(`requestfailed: ${request.url()} (${request.failure()?.errorText})`);
@@ -55,14 +57,6 @@ const removeRecipeFromCart = async (page: Page, href: string) => {
     }
 };
 
-const login = async (page: Page) => {
-    await page.goto('/login');
-    await page.getByLabel('メールアドレス').fill('test@example.com');
-    await page.getByLabel('パスワード', { exact: true }).fill('password');
-    await page.getByRole('button', { name: 'ログイン', exact: true }).click();
-    // /dashboard は自分のプロフィール（マイページ）へリダイレクトする
-    await page.waitForURL('**/users/**');
-};
 
 test('ゲストでもTopのみんなのレシピが描画される', async ({ page }) => {
     const errors = collectPageErrors(page);
@@ -203,7 +197,7 @@ test('ログインするとマイページに自分の情報が出る', async ({
 
     await login(page);
 
-    await expect(page.getByRole('heading', { name: 'Test User' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: testUser().name, exact: true })).toBeVisible();
     await expect(page.getByText('フォロー中')).toBeVisible();
     // 自分のプロフィールにフォローボタンは出ない
     await expect(page.getByRole('button', { name: /^フォロー/ })).toHaveCount(0);

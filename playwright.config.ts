@@ -33,6 +33,13 @@ export default defineConfig({
         {
             name: 'chromium',
             use: { ...devices['Desktop Chrome'] },
+            // スマホ幅の崩れの確認は PC 幅では意味がないので回さない
+            testIgnore: 'mobile.spec.ts',
+        },
+        {
+            // Safari と同じ WebKit エンジン・スマホ幅（390px）で同じテストを回す
+            name: 'iphone',
+            use: { ...devices['iPhone 13'] },
         },
     ],
 });
