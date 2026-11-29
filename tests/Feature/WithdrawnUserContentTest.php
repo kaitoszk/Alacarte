@@ -2,6 +2,7 @@
 
 use App\Models\Favorite;
 use App\Models\Ingredient;
+use App\Models\MealPlan;
 use App\Models\Recipe;
 use App\Models\RecipeView;
 use App\Models\User;
@@ -92,4 +93,29 @@ test('閲覧履歴に退会ユーザーのレシピは出ない', function () {
         ->has('recipes.data', 1)
         ->where('recipes.data.0.id', $this->recipe->id)
     );
+});
+
+test('退会ユーザーのレシピ詳細は 404 になり、閲覧数も増えない', function () {
+    $viewCount = $this->withdrawnRecipe->view_count;
+    withdraw($this->withdrawn);
+
+    $this->get(route('recipes.show', $this->withdrawnRecipe))->assertNotFound();
+    $this->actingAs($this->viewer)->get(route('recipes.show', $this->withdrawnRecipe))->assertNotFound();
+
+    expect($this->withdrawnRecipe->fresh()->view_count)->toBe($viewCount);
+});
+
+test('退会ユーザーのレシピにはお気に入り・買い物リスト・献立追加・コメントができない', function () {
+    withdraw($this->withdrawn);
+    $this->actingAs($this->viewer);
+
+    $this->post(route('favorites.store', $this->withdrawnRecipe))->assertNotFound();
+    $this->post(route('carts.store', $this->withdrawnRecipe))->assertNotFound();
+    $this->post(route('meal-plans.store', $this->withdrawnRecipe), ['date' => MealPlan::addableDates()[0]])->assertNotFound();
+    $this->post(route('comments.store', $this->withdrawnRecipe), ['description' => 'テスト'])->assertNotFound();
+
+    expect($this->withdrawnRecipe->favorites()->count())->toBe(0)
+        ->and($this->viewer->carts()->count())->toBe(0)
+        ->and($this->viewer->mealPlans()->count())->toBe(0)
+        ->and($this->withdrawnRecipe->comments()->count())->toBe(0);
 });
