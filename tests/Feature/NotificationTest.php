@@ -74,6 +74,41 @@ test('コメントの通知は先にコメントした他の人には届かな�
     expect($earlier->notifications)->toHaveCount(0);
 });
 
+test('自分のレシピがお気に入りされると投稿者に favorite 通知が作られる', function () {
+    $author = User::factory()->create();
+    $user = User::factory()->create();
+    $recipe = Recipe::factory()->for($author)->create();
+
+    $this->actingAs($user)->post(route('favorites.store', $recipe));
+
+    expect($author->notifications)->toHaveCount(1);
+    expect($author->notifications->first())
+        ->type->toBe('favorite')
+        ->data->toBe(['actor_id' => $user->id, 'recipe_id' => $recipe->id]);
+    expect($user->notifications)->toHaveCount(0);
+});
+
+test('二重にお気に入りしても通知は1件だけ', function () {
+    $author = User::factory()->create();
+    $user = User::factory()->create();
+    $recipe = Recipe::factory()->for($author)->create();
+
+    $this->actingAs($user)->post(route('favorites.store', $recipe));
+    $this->actingAs($user)->post(route('favorites.store', $recipe));
+
+    expect($author->notifications)->toHaveCount(1);
+});
+
+test('自分のレシピを自分でお気に入りしても通知は作られない', function () {
+    $author = User::factory()->create();
+    $recipe = Recipe::factory()->for($author)->create();
+
+    $this->actingAs($author)->post(route('favorites.store', $recipe));
+
+    expect($author->favorites()->count())->toBe(1);
+    expect($author->notifications)->toHaveCount(0);
+});
+
 test('フォローを解除しても通知は残る', function () {
     $user = User::factory()->create();
     $target = User::factory()->create();
