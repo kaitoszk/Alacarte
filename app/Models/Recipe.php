@@ -60,9 +60,13 @@ class Recipe extends Model
         return $this->hasMany(Favorite::class);
     }
 
+    /**
+     * 退会（ソフトデリート）したユーザーのコメントは表示にも件数にも含めないため、ここで除く。
+     * withCount('comments') もこのリレーションを通るので、一覧のコメント数もまとめて揃う。
+     */
     public function comments(): HasMany
     {
-        return $this->hasMany(RecipeComment::class);
+        return $this->hasMany(RecipeComment::class)->whereHas('user');
     }
 
     /**

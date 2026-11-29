@@ -4,6 +4,7 @@ use App\Models\Favorite;
 use App\Models\Ingredient;
 use App\Models\MealPlan;
 use App\Models\Recipe;
+use App\Models\RecipeComment;
 use App\Models\RecipeView;
 use App\Models\User;
 
@@ -118,4 +119,19 @@ test('退会ユーザーのレシピにはお気に入り・買い物リスト�
         ->and($this->viewer->carts()->count())->toBe(0)
         ->and($this->viewer->mealPlans()->count())->toBe(0)
         ->and($this->withdrawnRecipe->comments()->count())->toBe(0);
+});
+
+test('退会ユーザーのコメントは詳細に出ず、コメント数にも数えない', function () {
+    $kept = RecipeComment::factory()->for($this->recipe)->for($this->viewer)->create();
+    RecipeComment::factory()->for($this->recipe)->for($this->withdrawn)->create();
+    withdraw($this->withdrawn);
+
+    $this->get(route('recipes.show', $this->recipe))->assertInertia(fn ($page) => $page
+        ->where('recipe.data.comments_count', 1)
+        ->has('comments.data', 1)
+        ->where('comments.data.0.id', $kept->id)
+    );
+    $this->get(route('recipes.index'))->assertInertia(fn ($page) => $page
+        ->where('recipes.data.0.comments_count', 1)
+    );
 });
