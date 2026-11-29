@@ -80,6 +80,11 @@ class User extends Authenticatable
         return $this->hasMany(MealPlan::class);
     }
 
+    public function recipeViews(): HasMany
+    {
+        return $this->hasMany(RecipeView::class);
+    }
+
     public function comments(): HasMany
     {
         return $this->hasMany(RecipeComment::class);

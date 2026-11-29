@@ -267,6 +267,26 @@ test('お気に入りを登録して一覧に出し、解除できる', async ({
     expect(errors).toEqual([]);
 });
 
+test('レシピ詳細を開くと最近見たレシピの先頭に出る', async ({ page }) => {
+    const errors = collectPageErrors(page);
+
+    await login(page);
+    await page.goto('/recipes');
+
+    // シードではタイトルが重複しうるので、リンク先（レシピID）で照合する
+    const href = await recipeCards(page).nth(1).getAttribute('href');
+    await recipeCards(page).nth(1).click();
+    // 詳細の描画を待つ（サーバーは詳細を返す時点で履歴を記録している）
+    await expect(page.getByRole('button', { name: /^お気に入り/ })).toBeVisible();
+
+    await page.goto('/history');
+    await expect(page.getByRole('heading', { name: '最近見たレシピ' })).toBeVisible();
+    // 直前に開いたレシピなので先頭に来る（e2e は直列実行のため他のテストの閲覧は割り込まない）
+    await expect(recipeCards(page).first()).toHaveAttribute('href', href ?? '');
+
+    expect(errors).toEqual([]);
+});
+
 test('レシピ詳細から献立に追加して献立ページに出し、外せる', async ({ page }) => {
     const errors = collectPageErrors(page);
 

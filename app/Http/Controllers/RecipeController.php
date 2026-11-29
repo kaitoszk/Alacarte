@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Recipe\CreateRecipeAction;
+use App\Actions\Recipe\RecordRecipeViewAction;
 use App\Actions\Recipe\UpdateRecipeAction;
 use App\Http\Requests\IndexRecipeRequest;
 use App\Http\Requests\StoreRecipeRequest;
@@ -73,13 +74,17 @@ class RecipeController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Request $request, Recipe $recipe): Response
+    public function show(Request $request, Recipe $recipe, RecordRecipeViewAction $recordView): Response
     {
         $this->authorize('view', $recipe);
 
-        // 下書きは本人のプレビューなので閲覧数に数えない
+        // 下書きは本人のプレビューなので閲覧数にも閲覧履歴にも数えない
         if ($recipe->isPublished()) {
             $recipe->increment('view_count');
+
+            if ($request->user()) {
+                $recordView->handle($request->user(), $recipe);
+            }
         }
 
         $recipe->load(['user', 'ingredients', 'steps.stepImages'])

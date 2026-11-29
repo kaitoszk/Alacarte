@@ -5,6 +5,7 @@ use App\Http\Controllers\CommentGoodController;
 use App\Http\Controllers\DraftController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\FollowController;
+use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MealPlanCartController;
 use App\Http\Controllers\MealPlanController;
@@ -34,6 +35,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middlewareFor(['update', 'destroy'], 'throttle:writes');
 
     Route::get('drafts', [DraftController::class, 'index'])->name('drafts.index');
+
+    Route::get('history', [HistoryController::class, 'index'])->name('history.index');
 
     Route::get('favorites', [FavoriteController::class, 'index'])->name('favorites.index');
     Route::post('recipes/{recipe}/favorite', [FavoriteController::class, 'store'])->middleware('throttle:writes')->name('favorites.store');
