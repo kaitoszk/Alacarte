@@ -8,6 +8,9 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Middleware\ValidatePostSize;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -33,4 +36,17 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(fn (PostTooLargeException $e) => back()->withErrors([
             'upload' => '送信データが大きすぎます。画像の枚数やサイズを減らしてください。',
         ]));
+
+        // 本番だけアプリのデザインでエラーページを出す。開発中は Laravel のデバッグ画面のまま
+        $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
+            $status = $response->getStatusCode();
+
+            if (app()->hasDebugModeEnabled() || ! in_array($status, [403, 404, 500, 503], true)) {
+                return $response;
+            }
+
+            return Inertia::render('ErrorPage', ['status' => $status])
+                ->toResponse($request)
+                ->setStatusCode($status);
+        });
     })->create();
