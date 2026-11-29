@@ -19,9 +19,10 @@ const collectPageErrors = (page: Page): string[] => {
     });
 
     page.on('requestfailed', (request) => {
-        // 遅延読み込み中の画像が画面遷移で中断されたもの（ERR_ABORTED）は描画の不具合ではないので拾わない。
+        // 画面遷移で中断されたリクエスト（Chromium は ERR_ABORTED、WebKit は cancelled）は描画の不具合ではないので拾わない。
         // 404 などの読み込み失敗は console.error 側に出る
-        if (request.failure()?.errorText === 'net::ERR_ABORTED') {
+        const errorText = request.failure()?.errorText;
+        if (errorText === 'net::ERR_ABORTED' || errorText === 'cancelled') {
             return;
         }
         errors.push(`requestfailed: ${request.url()} (${request.failure()?.errorText})`);
