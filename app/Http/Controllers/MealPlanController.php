@@ -16,7 +16,7 @@ class MealPlanController extends Controller
 {
     /**
      * 自分の1週間分（月曜〜日曜）の献立。献立のない日も含めて7日分を返す。
-     * 元レシピが削除（ソフトデリート）されたものは whereHas で除外する。
+     * 元レシピが削除（ソフトデリート）されたものと、作者が退会したものは whereHas で除外する。
      */
     public function index(IndexMealPlanRequest $request): Response
     {
@@ -25,7 +25,7 @@ class MealPlanController extends Controller
 
         $mealPlans = $request->user()->mealPlans()
             ->whereBetween('date', [$weekStart->toDateString(), $weekEnd->toDateString()])
-            ->whereHas('recipe')
+            ->whereHas('recipe', fn ($recipe) => $recipe->whereHas('user'))
             ->with('recipe')
             ->orderBy('date')
             ->orderBy('id')

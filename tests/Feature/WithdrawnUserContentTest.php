@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Cart;
 use App\Models\Favorite;
 use App\Models\Ingredient;
 use App\Models\MealPlan;
@@ -7,6 +8,7 @@ use App\Models\Recipe;
 use App\Models\RecipeComment;
 use App\Models\RecipeView;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 
 beforeEach(function () {
     $this->author = User::factory()->create();
@@ -133,5 +135,28 @@ test('退会ユーザーのコメントは詳細に出ず、コメント数に�
     );
     $this->get(route('recipes.index'))->assertInertia(fn ($page) => $page
         ->where('recipes.data.0.comments_count', 1)
+    );
+});
+
+test('献立に退会ユーザーのレシピは出ない', function () {
+    $this->travelTo(Carbon::parse('2026-11-25 20:00:00', 'UTC')); // 日本時間 11/26（木）
+    MealPlan::factory()->for($this->viewer)->for($this->recipe)->create(['date' => '2026-11-26']);
+    MealPlan::factory()->for($this->viewer)->for($this->withdrawnRecipe)->create(['date' => '2026-11-26']);
+    withdraw($this->withdrawn);
+
+    $this->actingAs($this->viewer)->get(route('meal-plans.index'))->assertInertia(fn ($page) => $page
+        ->has('days.3.meal_plans', 1)
+        ->where('days.3.meal_plans.0.recipe.id', $this->recipe->id)
+    );
+});
+
+test('買い物リストでは退会ユーザーのレシピを削除されたレシピとして残す', function () {
+    Cart::factory()->for($this->viewer)->for($this->withdrawnRecipe)->create();
+    withdraw($this->withdrawn);
+
+    $this->actingAs($this->viewer)->get(route('carts.index'))->assertInertia(fn ($page) => $page
+        ->has('groups', 1)
+        ->where('groups.0.recipe.title', $this->withdrawnRecipe->title)
+        ->where('groups.0.recipe.is_deleted', true)
     );
 });
