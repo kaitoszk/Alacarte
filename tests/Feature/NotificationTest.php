@@ -28,6 +28,30 @@ test('二重にフォローしても通知は1件だけ', function () {
     expect($target->notifications)->toHaveCount(1);
 });
 
+test('フォローを外して付け直しても、未読のフォロー通知は1件のまま', function () {
+    $user = User::factory()->create();
+    $target = User::factory()->create();
+
+    $this->actingAs($user)->post(route('follows.store', $target));
+    $this->actingAs($user)->delete(route('follows.destroy', $target));
+    $this->actingAs($user)->post(route('follows.store', $target));
+
+    expect($target->unreadNotifications()->where('type', 'follow')->count())->toBe(1);
+});
+
+test('フォロー通知を既読にした後に付け直すと、新しい通知が作られる', function () {
+    $user = User::factory()->create();
+    $target = User::factory()->create();
+
+    $this->actingAs($user)->post(route('follows.store', $target));
+    $target->unreadNotifications->markAsRead();
+    $this->actingAs($user)->delete(route('follows.destroy', $target));
+    $this->actingAs($user)->post(route('follows.store', $target));
+
+    expect($target->notifications()->count())->toBe(2);
+    expect($target->unreadNotifications()->count())->toBe(1);
+});
+
 test('自分自身へのフォローでは通知が作られない', function () {
     $user = User::factory()->create();
 
