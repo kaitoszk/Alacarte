@@ -23,3 +23,42 @@ test('他のユーザーが詳細を開くと閲覧数が増える', function ()
 
     expect($this->recipe->fresh()->view_count)->toBe(1);
 });
+
+test('ログイン中のユーザーが1時間以内に開き直しても閲覧数は増えない', function () {
+    $viewer = User::factory()->create();
+
+    $this->actingAs($viewer)->get(route('recipes.show', $this->recipe));
+    $this->travel(59)->minutes();
+    $this->actingAs($viewer)->get(route('recipes.show', $this->recipe));
+
+    expect($this->recipe->fresh()->view_count)->toBe(1);
+});
+
+test('ログイン中のユーザーが最後に見てから1時間を過ぎて開くと閲覧数が増える', function () {
+    $viewer = User::factory()->create();
+
+    $this->actingAs($viewer)->get(route('recipes.show', $this->recipe));
+    $this->travel(61)->minutes();
+    $this->actingAs($viewer)->get(route('recipes.show', $this->recipe));
+
+    expect($this->recipe->fresh()->view_count)->toBe(2);
+});
+
+test('1時間は最後に見た時刻から測るので、開き直し続ける間は増えない', function () {
+    $viewer = User::factory()->create();
+
+    $this->actingAs($viewer)->get(route('recipes.show', $this->recipe));
+    $this->travel(50)->minutes();
+    $this->actingAs($viewer)->get(route('recipes.show', $this->recipe));
+    $this->travel(50)->minutes();
+    $this->actingAs($viewer)->get(route('recipes.show', $this->recipe));
+
+    expect($this->recipe->fresh()->view_count)->toBe(1);
+});
+
+test('別のユーザーの閲覧はそれぞれ数える', function () {
+    $this->actingAs(User::factory()->create())->get(route('recipes.show', $this->recipe));
+    $this->actingAs(User::factory()->create())->get(route('recipes.show', $this->recipe));
+
+    expect($this->recipe->fresh()->view_count)->toBe(2);
+});
