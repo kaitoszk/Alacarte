@@ -78,14 +78,7 @@ class RecipeController extends Controller
     {
         $this->authorize('view', $recipe);
 
-        // 下書きは本人のプレビューなので閲覧数にも閲覧履歴にも数えない
-        if ($recipe->isPublished()) {
-            $recipe->increment('view_count');
-
-            if ($request->user()) {
-                $recordView->handle($request->user(), $recipe);
-            }
-        }
+        $recordView->handle($request->user(), $recipe, $request->session());
 
         $recipe->load(['user', 'ingredients', 'steps.stepImages'])
             ->loadCount(['favorites', 'comments'])
