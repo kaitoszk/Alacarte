@@ -62,3 +62,29 @@ test('別のユーザーの閲覧はそれぞれ数える', function () {
 
     expect($this->recipe->fresh()->view_count)->toBe(2);
 });
+
+test('未ログインのユーザーが1時間以内に開き直しても閲覧数は増えない', function () {
+    $this->get(route('recipes.show', $this->recipe));
+    $this->travel(59)->minutes();
+    $this->get(route('recipes.show', $this->recipe));
+
+    expect($this->recipe->fresh()->view_count)->toBe(1);
+});
+
+test('未ログインのユーザーが最後に見てから1時間を過ぎて開くと閲覧数が増える', function () {
+    $this->get(route('recipes.show', $this->recipe));
+    $this->travel(61)->minutes();
+    $this->get(route('recipes.show', $this->recipe));
+
+    expect($this->recipe->fresh()->view_count)->toBe(2);
+});
+
+test('未ログインのユーザーでも、別のレシピの閲覧はそれぞれ数える', function () {
+    $other = Recipe::factory()->create(['view_count' => 0]);
+
+    $this->get(route('recipes.show', $this->recipe));
+    $this->get(route('recipes.show', $other));
+
+    expect($this->recipe->fresh()->view_count)->toBe(1)
+        ->and($other->fresh()->view_count)->toBe(1);
+});

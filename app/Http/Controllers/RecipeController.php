@@ -78,7 +78,7 @@ class RecipeController extends Controller
     {
         $this->authorize('view', $recipe);
 
-        $recordView->handle($request->user(), $recipe);
+        $recordView->handle($request->user(), $recipe, $request->session());
 
         $recipe->load(['user', 'ingredients', 'steps.stepImages'])
             ->loadCount(['favorites', 'comments'])
