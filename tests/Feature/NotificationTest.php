@@ -75,6 +75,17 @@ test('自分のレシピにコメントが付くと投稿者に comment 通知�
     expect($commenter->notifications)->toHaveCount(0);
 });
 
+test('同じ人のコメントでも、投稿のたびに通知される', function () {
+    $author = User::factory()->create();
+    $commenter = User::factory()->create();
+    $recipe = Recipe::factory()->for($author)->create();
+
+    $this->actingAs($commenter)->post(route('comments.store', $recipe), ['description' => '1回目']);
+    $this->actingAs($commenter)->post(route('comments.store', $recipe), ['description' => '2回目']);
+
+    expect($author->unreadNotifications()->where('type', 'comment')->count())->toBe(2);
+});
+
 test('自分のレシピに自分でコメントしても通知は作られない', function () {
     $author = User::factory()->create();
     $recipe = Recipe::factory()->for($author)->create();
