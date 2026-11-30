@@ -123,6 +123,43 @@ test('二重にお気に入りしても通知は1件だけ', function () {
     expect($author->notifications)->toHaveCount(1);
 });
 
+test('お気に入りを外して付け直しても、未読のお気に入り通知は1件のまま', function () {
+    $author = User::factory()->create();
+    $user = User::factory()->create();
+    $recipe = Recipe::factory()->for($author)->create();
+
+    $this->actingAs($user)->post(route('favorites.store', $recipe));
+    $this->actingAs($user)->delete(route('favorites.destroy', $recipe));
+    $this->actingAs($user)->post(route('favorites.store', $recipe));
+
+    expect($author->unreadNotifications()->where('type', 'favorite')->count())->toBe(1);
+});
+
+test('お気に入り通知を既読にした後に付け直すと、新しい通知が作られる', function () {
+    $author = User::factory()->create();
+    $user = User::factory()->create();
+    $recipe = Recipe::factory()->for($author)->create();
+
+    $this->actingAs($user)->post(route('favorites.store', $recipe));
+    $author->unreadNotifications->markAsRead();
+    $this->actingAs($user)->delete(route('favorites.destroy', $recipe));
+    $this->actingAs($user)->post(route('favorites.store', $recipe));
+
+    expect($author->notifications()->count())->toBe(2);
+    expect($author->unreadNotifications()->count())->toBe(1);
+});
+
+test('同じ人でも別のレシピへのお気に入りは、未読があっても別の通知になる', function () {
+    $author = User::factory()->create();
+    $user = User::factory()->create();
+    [$first, $second] = Recipe::factory()->for($author)->count(2)->create();
+
+    $this->actingAs($user)->post(route('favorites.store', $first));
+    $this->actingAs($user)->post(route('favorites.store', $second));
+
+    expect($author->unreadNotifications()->where('type', 'favorite')->count())->toBe(2);
+});
+
 test('自分のレシピを自分でお気に入りしても通知は作られない', function () {
     $author = User::factory()->create();
     $recipe = Recipe::factory()->for($author)->create();
