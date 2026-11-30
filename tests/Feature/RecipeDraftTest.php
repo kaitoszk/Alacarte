@@ -61,7 +61,7 @@ test('下書きでも画像だけ付けた手順は残る', function () {
         'title' => '書きかけ',
         'steps' => [
             ['description' => ''],
-            ['description' => '', 'images' => [UploadedFile::fake()->create('step.jpg', 100, 'image/jpeg')]],
+            ['description' => '', 'images' => [UploadedFile::fake()->image('step.jpg')]],
         ],
     ])->assertSessionHasNoErrors();
 
@@ -111,7 +111,7 @@ test('下書きを公開すると published_at が入り、公開側の一覧に
     $this->actingAs($this->owner)->put(route('recipes.update', $draft), [
         'publish' => true,
         'title' => '肉じゃが',
-        'recipe_image' => UploadedFile::fake()->create('recipe.jpg', 100, 'image/jpeg'),
+        'recipe_image' => UploadedFile::fake()->image('recipe.jpg'),
         'cooking_time' => 30,
         'servings' => 2,
         'ingredients' => [['name' => 'じゃがいも', 'quantity' => '3個']],

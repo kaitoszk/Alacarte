@@ -41,7 +41,7 @@ test('ログイン済みユーザーはレシピを投稿できる', function ()
         'publish' => true,
         'title' => '肉じゃが',
         'description' => '定番の肉じゃがです。',
-        'recipe_image' => UploadedFile::fake()->create('recipe.jpg', 100, 'image/jpeg'),
+        'recipe_image' => UploadedFile::fake()->image('recipe.jpg'),
         'cooking_time' => 30,
         'servings' => 2,
         'ingredients' => [
@@ -49,7 +49,7 @@ test('ログイン済みユーザーはレシピを投稿できる', function ()
             ['name' => '牛肉', 'quantity' => '200g'],
         ],
         'steps' => [
-            ['description' => '材料を切る', 'images' => [UploadedFile::fake()->create('step1.jpg', 100, 'image/jpeg')]],
+            ['description' => '材料を切る', 'images' => [UploadedFile::fake()->image('step1.jpg')]],
             ['description' => '煮込む'],
         ],
     ]);

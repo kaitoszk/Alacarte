@@ -2,12 +2,15 @@
 
 namespace App\Actions\Recipe;
 
+use App\Actions\Image\StoreUploadedImageAction;
 use App\Models\Recipe;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class UpdateRecipeAction
 {
+    public function __construct(private StoreUploadedImageAction $images) {}
+
     /**
      * 下書きを $publish = true で保存したときに公開する。公開済みを下書きに戻すことはしない。
      *
@@ -15,15 +18,23 @@ class UpdateRecipeAction
      */
     public function handle(Recipe $recipe, array $data, bool $publish): Recipe
     {
-        return DB::transaction(function () use ($recipe, $data, $publish) {
+        // 読み込めない画像があれば既存の画像を消す前にエラーにするため、変換は保存より先に済ませる
+        $recipeJpeg = isset($data['recipe_image']) ? $this->images->convert($data['recipe_image'], 'recipe_image') : null;
+        $stepJpegs = collect($data['steps'] ?? [])->map(fn (array $step, int|string $stepKey) => collect($step['images'] ?? [])
+            ->map(fn ($image, int|string $imageKey) => $this->images->convert($image, "steps.{$stepKey}.images.{$imageKey}"))
+            ->values()
+            ->all()
+        )->values();
+
+        return DB::transaction(function () use ($recipe, $data, $publish, $recipeJpeg, $stepJpegs) {
             $recipeImagePath = $recipe->recipe_image_path;
 
-            if (isset($data['recipe_image'])) {
+            if ($recipeJpeg !== null) {
                 if ($recipeImagePath !== null) {
                     Storage::disk('public')->delete($recipeImagePath);
                 }
 
-                $recipeImagePath = $data['recipe_image']->store('recipes', 'public');
+                $recipeImagePath = $this->images->store($recipeJpeg, 'recipes');
             }
 
             $recipe->update([
@@ -63,8 +74,8 @@ class UpdateRecipeAction
 
                 $keptPaths = collect($step['kept_image_ids'] ?? [])
                     ->map(fn ($id) => $currentImages[$id]->step_image_path);
-                $newPaths = collect($step['images'] ?? [])
-                    ->map(fn ($image) => $image->store('steps', 'public'));
+                $newPaths = collect($stepJpegs[$index])
+                    ->map(fn (string $jpeg) => $this->images->store($jpeg, 'steps'));
 
                 $createdStep->stepImages()->createMany(
                     $keptPaths->concat($newPaths)->map(fn (string $path) => ['step_image_path' => $path])->all()

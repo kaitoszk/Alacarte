@@ -71,7 +71,7 @@ test('残す画像と新しい画像を同じ手順に付けられる', function
         [
             'description' => '炒める',
             'kept_image_ids' => [$this->images[0]->id],
-            'images' => [UploadedFile::fake()->create('new.jpg', 100, 'image/jpeg')],
+            'images' => [UploadedFile::fake()->image('new.jpg')],
         ],
     ]))->assertRedirect();
 
@@ -107,8 +107,8 @@ test('1手順の上限3枚は、残す画像と新しい画像の合計で判定
             'description' => '炒める',
             'kept_image_ids' => $this->images->pluck('id')->all(),
             'images' => [
-                UploadedFile::fake()->create('a.jpg', 100, 'image/jpeg'),
-                UploadedFile::fake()->create('b.jpg', 100, 'image/jpeg'),
+                UploadedFile::fake()->image('a.jpg'),
+                UploadedFile::fake()->image('b.jpg'),
             ],
         ],
     ]))->assertSessionHasErrors('steps.0.images');
@@ -122,10 +122,10 @@ test('合計20枚の上限は、残す画像と新しい画像の合計で判定
     foreach (range(1, 6) as $i) {
         $steps[] = [
             'description' => "手順{$i}",
-            'images' => collect(range(1, 3))->map(fn ($j) => UploadedFile::fake()->create("{$i}-{$j}.jpg", 10, 'image/jpeg'))->all(),
+            'images' => collect(range(1, 3))->map(fn ($j) => UploadedFile::fake()->image("{$i}-{$j}.jpg"))->all(),
         ];
     }
-    $steps[] = ['description' => '盛り付ける', 'images' => [UploadedFile::fake()->create('last.jpg', 10, 'image/jpeg')]];
+    $steps[] = ['description' => '盛り付ける', 'images' => [UploadedFile::fake()->image('last.jpg')]];
 
     $this->actingAs($this->owner)->put(route('recipes.update', $this->recipe), updatePayload($steps))
         ->assertSessionHasErrors('steps');
