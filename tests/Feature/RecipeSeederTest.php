@@ -2,15 +2,14 @@
 
 use App\Models\Recipe;
 use App\Models\StepImage;
-use App\Models\User;
 use Database\Seeders\RecipeSeeder;
+use Database\Seeders\UserSeeder;
 use Illuminate\Support\Facades\Storage;
 
 test('RecipeSeeder はすべてのレシピと手順画像に storage 上の画像を設定する', function () {
     Storage::fake('public');
-    User::factory()->count(3)->create();
-
-    $this->seed(RecipeSeeder::class);
+    // RecipeSeeder はテストユーザーとそのフォロー関係を前提にしているので、本番のシードと同じ順で流す
+    $this->seed([UserSeeder::class, RecipeSeeder::class]);
 
     expect(Recipe::count())->toBeGreaterThan(0);
 
