@@ -19,7 +19,7 @@ test('新規作成したレシピは公開済みになる', function () {
     $this->actingAs($this->owner)->post(route('recipes.store'), [
         'publish' => true,
         'title' => '肉じゃが',
-        'recipe_image' => UploadedFile::fake()->create('recipe.jpg', 100, 'image/jpeg'),
+        'recipe_image' => UploadedFile::fake()->image('recipe.jpg'),
         'cooking_time' => 30,
         'servings' => 2,
         'ingredients' => [['name' => 'じゃがいも', 'quantity' => '3個']],

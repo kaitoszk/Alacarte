@@ -7,7 +7,7 @@ use Illuminate\Http\UploadedFile;
 /** @return array<int, UploadedFile> */
 function fakeStepImages(int $count): array
 {
-    return array_map(fn ($i) => UploadedFile::fake()->create("step{$i}.jpg", 10, 'image/jpeg'), range(1, $count));
+    return array_map(fn ($i) => UploadedFile::fake()->image("step{$i}.jpg"), range(1, $count));
 }
 
 /** 上限ちょうどではなく、通常の有効な入力 */
@@ -17,7 +17,7 @@ function validRecipeInput(): array
         'publish' => true,
         'title' => '肉じゃが',
         'description' => '定番の肉じゃがです。',
-        'recipe_image' => UploadedFile::fake()->create('recipe.jpg', 100, 'image/jpeg'),
+        'recipe_image' => UploadedFile::fake()->image('recipe.jpg'),
         'cooking_time' => 30,
         'servings' => 2,
         'ingredients' => [['name' => 'じゃがいも', 'quantity' => '3個']],
@@ -53,7 +53,7 @@ dataset('上限超過の入力', [
     '手順の文字数' => [fn () => ['steps' => [['description' => str_repeat('あ', 2001)]]], 'steps.0.description'],
     '手順画像の枚数' => [fn () => ['steps' => [[
         'description' => '混ぜる',
-        'images' => array_map(fn ($i) => UploadedFile::fake()->create("step{$i}.jpg", 10, 'image/jpeg'), range(1, 4)),
+        'images' => array_map(fn ($i) => UploadedFile::fake()->image("step{$i}.jpg"), range(1, 4)),
     ]]], 'steps.0.images'],
     '手順画像の合計枚数' => [fn () => [
         'steps' => array_map(fn () => ['description' => '混ぜる', 'images' => fakeStepImages(3)], range(1, 7)),

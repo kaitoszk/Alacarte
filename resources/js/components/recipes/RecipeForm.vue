@@ -108,6 +108,10 @@ const onStepImagesChange = (event: Event, index: number) => {
     input.value = '';
 };
 
+// HEIC は入れない。Safari は accept に HEIC がないと、HEIC の写真を先頭の形式（JPEG）に変換して渡す
+// （HEIC を入れると変換されずに HEIC のまま届く）。PC から HEIC が届いた場合はサーバー側のバリデーションで案内する
+const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp';
+
 const removeStepImage = (stepIndex: number, imageIndex: number) => form.steps[stepIndex].images.splice(imageIndex, 1);
 const removeKeptImage = (stepIndex: number, imageIndex: number) => form.steps[stepIndex].kept_image_ids.splice(imageIndex, 1);
 
@@ -182,7 +186,7 @@ const submit = (publish: boolean) => {
                         クリックして写真を選ぶ
                     </span>
                 </label>
-                <input id="recipe_image" type="file" accept="image/*" class="sr-only" @change="onRecipeImageChange" />
+                <input id="recipe_image" type="file" :accept="IMAGE_ACCEPT" class="sr-only" @change="onRecipeImageChange" />
                 <p v-if="recipe" class="text-xs text-muted-foreground">変更する場合のみ選び直してください。</p>
                 <InputError :message="form.errors.recipe_image" />
             </div>
@@ -365,7 +369,7 @@ const submit = (publish: boolean) => {
                         画像
                         <input
                             type="file"
-                            accept="image/*"
+                            :accept="IMAGE_ACCEPT"
                             multiple
                             class="sr-only"
                             :disabled="!canAddStepImage(index)"

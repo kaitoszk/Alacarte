@@ -39,6 +39,18 @@ return [
     'unique' => 'この:attributeはすでに使われています。',
     'uploaded' => ':attributeのアップロードに失敗しました。ファイルサイズが大きすぎる可能性があります。',
 
+    // 画像は JPEG へ再エンコードして保存するため、GD で読める形式・サイズに限る
+    'custom' => [
+        'recipe_image' => [
+            'mimes' => 'JPEG・PNG・WebP の画像を選んでください（HEIC は JPEG に変換してから選んでください）。',
+            'dimensions' => ':attributeは縦横6000px以下の画像にしてください。',
+        ],
+        'steps.*.images.*' => [
+            'mimes' => 'JPEG・PNG・WebP の画像を選んでください（HEIC は JPEG に変換してから選んでください）。',
+            'dimensions' => ':attributeは縦横6000px以下の画像にしてください。',
+        ],
+    ],
+
     'attributes' => [
         'name' => '名前',
         'handle' => 'ユーザーID',
