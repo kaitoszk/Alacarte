@@ -90,6 +90,10 @@ PHP側は必ずコンテナ経由で実行し、Node/Viteはホスト側で実�
 
 テーブル定義・ER図は [docs/db-design.md](docs/db-design.md) を参照してください。
 
+## シード画像
+
+シードデータのレシピ写真は Pexels のフリー素材です。出典とライセンスは [docs/image-credits.md](docs/image-credits.md) にまとめています。
+
 ## 実装予定の機能
 
 DB設計（[docs/db-design.md](docs/db-design.md)）に基づく、実装予定の機能一覧です（未着手）。
