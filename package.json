@@ -10,7 +10,8 @@
         "lint": "eslint . --fix",
         "lint:check": "eslint .",
         "type-check": "vue-tsc --noEmit",
-        "test:e2e": "playwright test"
+        "test:e2e": "playwright test",
+        "screenshots": "playwright test --config playwright.screenshots.config.ts"
     },
     "devDependencies": {
         "@eslint/js": "^9.19.0",
