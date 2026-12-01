@@ -29,4 +29,9 @@ export interface FavoriteNotification extends NotificationBase {
     recipe: NotificationRecipe;
 }
 
-export type AppNotification = FollowNotification | CommentNotification | FavoriteNotification;
+export interface CookReportNotification extends NotificationBase {
+    type: 'cook_report';
+    recipe: NotificationRecipe;
+}
+
+export type AppNotification = FollowNotification | CommentNotification | FavoriteNotification | CookReportNotification;

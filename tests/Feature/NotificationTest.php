@@ -1,8 +1,10 @@
 <?php
 
+use App\Models\CookReport;
 use App\Models\Recipe;
 use App\Models\RecipeComment;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 
 test('フォローされると相手に follow 通知が作られる', function () {
     $user = User::factory()->create();
@@ -314,4 +316,46 @@ test('退会したユーザーや削除されたレシピ・コメントの通�
 
 test('未ログインでは通知一覧を開けない', function () {
     $this->get(route('notifications.index'))->assertRedirect(route('login'));
+});
+
+test('自分のレシピに「作った！」が付くと投稿者に cook_report 通知が作られる', function () {
+    $author = User::factory()->create();
+    $cook = User::factory()->create();
+    $recipe = Recipe::factory()->for($author)->create();
+
+    $this->actingAs($cook)->post(route('cook-reports.store', $recipe), [
+        'image' => UploadedFile::fake()->image('cooked.png'),
+        'comment' => '作りました！',
+    ]);
+
+    $cookReport = CookReport::sole();
+    expect($author->notifications)->toHaveCount(1);
+    expect($author->notifications->first())
+        ->type->toBe('cook_report')
+        ->data->toBe(['actor_id' => $cook->id, 'recipe_id' => $recipe->id, 'cook_report_id' => $cookReport->id]);
+    expect($cook->notifications)->toHaveCount(0);
+});
+
+test('通知一覧に「作った！」の通知がレシピ付きで渡され、削除された「作った！」の通知は出ない', function () {
+    $user = User::factory()->create();
+    $recipe = Recipe::factory()->for($user)->create(['title' => '肉じゃが']);
+    $actor = User::factory()->create();
+    $post = fn () => $this->actingAs($actor)->post(route('cook-reports.store', $recipe), [
+        'image' => UploadedFile::fake()->image('cooked.png'),
+        'comment' => '作りました！',
+    ]);
+
+    $post();
+    CookReport::sole()->delete();
+    $post();
+
+    $this->actingAs($user)
+        ->get(route('notifications.index'))
+        ->assertInertia(fn ($page) => $page
+            ->has('notifications.data', 1)
+            ->where('notifications.data.0.type', 'cook_report')
+            ->where('notifications.data.0.recipe', ['id' => $recipe->id, 'title' => '肉じゃが'])
+            ->where('notifications.data.0.actor.id', $actor->id)
+            ->missing('notifications.data.0.comment')
+        );
 });

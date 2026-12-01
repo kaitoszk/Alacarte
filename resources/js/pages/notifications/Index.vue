@@ -19,11 +19,17 @@ const { getInitials } = useInitials();
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: '通知', href: '/notifications' }];
 
-/** フォローは相手のプロフィール、コメント・お気に入りは対象のレシピへ */
-const hrefOf = (notification: AppNotification): string =>
-    notification.type === 'follow'
-        ? route('users.show', { user: notification.actor.handle })
-        : route('recipes.show', { recipe: notification.recipe.id });
+/** フォローは相手のプロフィール、コメント・お気に入りは対象のレシピ、「作った！」はレシピの「作った！」欄へ */
+const hrefOf = (notification: AppNotification): string => {
+    switch (notification.type) {
+        case 'follow':
+            return route('users.show', { user: notification.actor.handle });
+        case 'cook_report':
+            return `${route('recipes.show', { recipe: notification.recipe.id })}#cook-reports`;
+        default:
+            return route('recipes.show', { recipe: notification.recipe.id });
+    }
+};
 
 const messageOf = (notification: AppNotification): string => {
     switch (notification.type) {
@@ -33,6 +39,8 @@ const messageOf = (notification: AppNotification): string => {
             return `「${notification.recipe.title}」にコメントしました`;
         case 'favorite':
             return `「${notification.recipe.title}」をお気に入りしました`;
+        case 'cook_report':
+            return `あなたのレシピ「${notification.recipe.title}」を作りました！`;
     }
 };
 </script>
@@ -48,7 +56,7 @@ const messageOf = (notification: AppNotification): string => {
                 v-if="notifications.data.length === 0"
                 :icon="Bell"
                 title="まだ通知はありません"
-                description="フォローされたり、レシピにコメントやお気に入りが付くと、ここに届きます。"
+                description="フォローされたり、レシピにコメントやお気に入り、「作った！」が付くと、ここに届きます。"
             />
 
             <ul v-else class="divide-y rounded-xl border bg-card">
