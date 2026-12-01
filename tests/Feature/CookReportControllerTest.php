@@ -1,9 +1,9 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\CookReport;
 use App\Models\Recipe;
 use App\Models\User;
-use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;

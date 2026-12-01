@@ -153,7 +153,12 @@ const loadMore = () => {
 
         <ul v-else class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             <li v-for="report in reports" :key="report.id" class="flex flex-col overflow-hidden rounded-xl border bg-card" data-test="cook-report">
-                <img :src="report.image_url" :alt="`${report.user?.name ?? ''}さんの作った写真`" class="aspect-square w-full object-cover" loading="lazy" />
+                <img
+                    :src="report.image_url"
+                    :alt="`${report.user?.name ?? ''}さんの作った写真`"
+                    class="aspect-square w-full object-cover"
+                    loading="lazy"
+                />
                 <div class="flex flex-1 flex-col gap-2 p-3">
                     <p class="whitespace-pre-wrap break-words text-sm">{{ report.comment }}</p>
                     <div class="mt-auto flex items-center justify-between gap-2">
