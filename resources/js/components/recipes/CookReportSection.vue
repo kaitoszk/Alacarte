@@ -70,6 +70,10 @@ const submit = () => {
     });
 };
 
+const destroy = (report: CookReport) => {
+    router.delete(route('cook-reports.destroy', { cookReport: report.id }), { preserveScroll: true });
+};
+
 /** 次のページを partial reload で取り、表示中の一覧の後ろに連結する（URL は変えない） */
 const isLoadingMore = ref(false);
 const loadMore = () => {
@@ -168,6 +172,16 @@ const loadMore = () => {
                             {{ formatRelativeTime(report.created_at) }}
                         </time>
                     </div>
+                    <ConfirmModal
+                        v-if="report.user && report.user.id === currentUserId"
+                        title="この「作った！」を削除しますか？"
+                        description="写真と一言が削除されます。"
+                        @confirm="destroy(report)"
+                    >
+                        <template #trigger>
+                            <Button variant="ghost" size="sm" class="self-start px-2 text-xs text-muted-foreground">削除</Button>
+                        </template>
+                    </ConfirmModal>
                 </div>
             </li>
         </ul>

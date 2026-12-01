@@ -194,3 +194,46 @@ test('「作った！」の一覧は件数が増えてもクエリ数が変わ�
 
     expect($queryCount($many))->toBe($queryCount($few));
 });
+
+test('本人は「作った！」を削除でき、写真のファイルも消える', function () {
+    $report = CookReport::factory()->for($this->user)->for($this->recipe)->create();
+    Storage::disk('public')->assertExists($report->image_path);
+
+    $this->actingAs($this->user)
+        ->delete(route('cook-reports.destroy', $report))
+        ->assertRedirect();
+
+    $this->assertDatabaseMissing('cook_reports', ['id' => $report->id]);
+    Storage::disk('public')->assertMissing($report->image_path);
+});
+
+test('本人以外は「作った！」を削除できない', function () {
+    $report = CookReport::factory()->for($this->recipe)->create();
+
+    $this->actingAs($this->user)
+        ->delete(route('cook-reports.destroy', $report))
+        ->assertForbidden();
+
+    $this->assertDatabaseHas('cook_reports', ['id' => $report->id]);
+    Storage::disk('public')->assertExists($report->image_path);
+});
+
+test('レシピの投稿者でも他人の「作った！」は削除できない', function () {
+    $ownRecipe = Recipe::factory()->for($this->user)->create();
+    $report = CookReport::factory()->for($ownRecipe)->create();
+
+    $this->actingAs($this->user)
+        ->delete(route('cook-reports.destroy', $report))
+        ->assertForbidden();
+
+    $this->assertDatabaseHas('cook_reports', ['id' => $report->id]);
+});
+
+test('未ログインでは「作った！」を削除できない', function () {
+    $report = CookReport::factory()->for($this->recipe)->create();
+
+    $this->delete(route('cook-reports.destroy', $report))
+        ->assertRedirect(route('login'));
+
+    $this->assertDatabaseHas('cook_reports', ['id' => $report->id]);
+});

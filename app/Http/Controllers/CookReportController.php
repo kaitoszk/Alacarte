@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\CookReport\DeleteCookReportAction;
 use App\Actions\CookReport\PostCookReportAction;
 use App\Http\Requests\StoreCookReportRequest;
 use App\Models\CookReport;
@@ -19,6 +20,18 @@ class CookReportController extends Controller
         $this->authorize('create', [CookReport::class, $recipe]);
 
         $action->handle($request->user(), $recipe, $request->file('image'), $request->validated('comment'));
+
+        return back();
+    }
+
+    /**
+     * 自分の「作った！」を削除する。
+     */
+    public function destroy(CookReport $cookReport, DeleteCookReportAction $action): RedirectResponse
+    {
+        $this->authorize('delete', $cookReport);
+
+        $action->handle($cookReport);
 
         return back();
     }

@@ -68,6 +68,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('comments/{comment}', [RecipeCommentController::class, 'destroy'])->middleware('throttle:writes')->name('comments.destroy');
 
     Route::post('recipes/{recipe}/cook-reports', [CookReportController::class, 'store'])->middleware('throttle:posts')->name('cook-reports.store');
+    Route::delete('cook-reports/{cookReport}', [CookReportController::class, 'destroy'])->middleware('throttle:writes')->name('cook-reports.destroy');
 
     Route::post('comments/{comment}/good', [CommentGoodController::class, 'store'])->middleware('throttle:writes')->name('comment-goods.store');
     Route::delete('comments/{comment}/good', [CommentGoodController::class, 'destroy'])->middleware('throttle:writes')->name('comment-goods.destroy');
