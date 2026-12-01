@@ -230,6 +230,44 @@ test('コメントを投稿し、いいねして、削除できる', async ({ pa
     expect(errors).toEqual([]);
 });
 
+/** 1x1 の PNG。サーバーで JPEG に作り直せる最小の画像として使う */
+const TINY_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+
+test('他人のレシピに「作った！」を写真と一言で報告し、削除できる', async ({ page }) => {
+    const errors = collectPageErrors(page);
+    const body = `E2Eテストの作った！ ${Date.now()}`;
+
+    await login(page);
+
+    // 他人のレシピを探す（自分のレシピには「作った！」ボタンが出ない）
+    await page.goto('/recipes');
+    for (const card of await recipeCards(page).all()) {
+        if (!(await card.innerText()).includes(testUser().name)) {
+            await card.click();
+            break;
+        }
+    }
+
+    await page.getByRole('button', { name: '作った！', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('input[type="file"]').setInputFiles({ name: 'cooked.png', mimeType: 'image/png', buffer: TINY_PNG });
+    await expect(dialog.getByAltText('写真のプレビュー')).toBeVisible();
+    await dialog.getByPlaceholder('作ってみた感想やアレンジを一言で').fill(body);
+    await dialog.getByRole('button', { name: '投稿する' }).click();
+    await expect(dialog).toHaveCount(0);
+
+    // 自分が投稿したカードだけを見る（他の人の報告や前回の残りは数えない）
+    const report = page.locator('[data-test="cook-report"]').filter({ hasText: body });
+    await expect(report).toBeVisible();
+    await expect(report.locator('img')).toBeVisible();
+
+    await report.getByRole('button', { name: '削除' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: '削除する' }).click();
+    await expect(report).toHaveCount(0);
+
+    expect(errors).toEqual([]);
+});
+
 test('お気に入りを登録して一覧に出し、解除できる', async ({ page }) => {
     const errors = collectPageErrors(page);
 
