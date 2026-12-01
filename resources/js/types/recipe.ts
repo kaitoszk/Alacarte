@@ -50,6 +50,8 @@ export interface Recipe {
     steps?: Step[];
     favorites_count?: number;
     comments_count?: number;
+    /** 詳細ページで数えたときだけ含まれる。「作った！」の件数 */
+    cook_reports_count?: number;
     /** withFavoritedBy スコープを通したときだけ含まれる */
     is_favorited?: boolean;
     /** 冷蔵庫の材料から探したときだけ含まれる。一致した材料の行数 */
@@ -99,6 +101,15 @@ export interface RecipeComment {
     goods_count?: number;
     /** withGoodedBy スコープを通したときだけ含まれる */
     is_gooded?: boolean;
+    created_at: string;
+}
+
+/** 「作った！」報告（写真と一言） */
+export interface CookReport {
+    id: number;
+    image_url: string;
+    comment: string;
+    user?: UserSummary;
     created_at: string;
 }
 

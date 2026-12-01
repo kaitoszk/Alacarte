@@ -8,6 +8,7 @@ use App\Actions\Recipe\UpdateRecipeAction;
 use App\Http\Requests\IndexRecipeRequest;
 use App\Http\Requests\StoreRecipeRequest;
 use App\Http\Requests\UpdateRecipeRequest;
+use App\Http\Resources\CookReportResource;
 use App\Http\Resources\RecipeCommentResource;
 use App\Http\Resources\RecipeResource;
 use App\Models\MealPlan;
@@ -19,6 +20,9 @@ use Inertia\Response;
 
 class RecipeController extends Controller
 {
+    /** レシピ詳細で一度に出す「作った！」の件数 */
+    public const COOK_REPORTS_PER_PAGE = 12;
+
     /**
      * Display a listing of the resource.
      */
@@ -81,8 +85,15 @@ class RecipeController extends Controller
         $recordView->handle($request->user(), $recipe, $request->session());
 
         $recipe->load(['user', 'ingredients', 'steps.stepImages'])
-            ->loadCount(['favorites', 'comments'])
+            ->loadCount(['favorites', 'comments', 'cookReports'])
             ->loadExists(['favorites as is_favorited' => fn ($favorites) => $favorites->where('user_id', $request->user()?->id)]);
+
+        // 「作った！」は新しい順に COOK_REPORTS_PER_PAGE 件ずつ。投稿者はまとめて解決する（N+1対策）
+        $cookReports = $recipe->cookReports()
+            ->with('user')
+            ->latest()
+            ->latest('id')
+            ->simplePaginate(self::COOK_REPORTS_PER_PAGE, pageName: 'cook_reports_page');
 
         // コメントは新しい順。投稿者といいね数・いいね済みをまとめて解決する（N+1対策）
         $comments = $recipe->comments()
@@ -95,6 +106,10 @@ class RecipeController extends Controller
         return Inertia::render('recipes/Show', [
             'recipe' => new RecipeResource($recipe),
             'comments' => RecipeCommentResource::collection($comments),
+            // 「もっと見る」（cook_reports_page を付けた partial reload）では、画面側で既存の一覧の後ろに連結される。
+            // 連結できるのは配列だけなので、{ data: [...] } で包まずに中身の配列を渡す
+            'cookReports' => Inertia::merge(fn () => CookReportResource::collection($cookReports->items())->response($request)->getData(true)['data']),
+            'cookReportsNextPage' => $cookReports->hasMorePages() ? $cookReports->currentPage() + 1 : null,
             'isFollowingAuthor' => (bool) $request->user()?->followings()->whereKey($recipe->user_id)->exists(),
             'isInCart' => (bool) $request->user()?->carts()->where('recipe_id', $recipe->id)->exists(),
             // 献立に追加できる日付（日本時間の今日〜13日後）。サーバーの検証と同じ範囲を選択肢に出す

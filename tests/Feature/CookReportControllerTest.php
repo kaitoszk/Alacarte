@@ -3,7 +3,9 @@
 use App\Models\CookReport;
 use App\Models\Recipe;
 use App\Models\User;
+use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -106,4 +108,89 @@ test('未ログインでは報告できない', function () {
         ->assertRedirect(route('login'));
 
     expect(CookReport::count())->toBe(0);
+});
+
+test('レシピ詳細に「作った！」の件数と新しい順の一覧が渡される', function () {
+    $old = CookReport::factory()->for($this->recipe)->create(['created_at' => now()->subDay()]);
+    $new = CookReport::factory()->for($this->recipe)->create(['created_at' => now()]);
+    CookReport::factory()->create(); // 別のレシピの報告は含まれない
+
+    $this->get(route('recipes.show', $this->recipe))
+        ->assertInertia(fn ($page) => $page
+            ->component('recipes/Show')
+            ->where('recipe.data.cook_reports_count', 2)
+            ->has('cookReports', 2)
+            ->where('cookReports.0.id', $new->id)
+            ->where('cookReports.0.comment', $new->comment)
+            ->where('cookReports.0.image_url', Storage::url($new->image_path))
+            ->where('cookReports.0.user.id', $new->user_id)
+            ->missing('cookReports.0.user.email')
+            ->where('cookReports.1.id', $old->id)
+            ->where('cookReportsNextPage', null)
+        );
+});
+
+test('「作った！」は12件ずつ渡され、cook_reports_page で続きを取れる', function () {
+    $reports = CookReport::factory()->count(13)->for($this->recipe)
+        ->sequence(fn ($sequence) => ['created_at' => now()->subMinutes($sequence->index)])
+        ->create();
+
+    $this->get(route('recipes.show', $this->recipe))
+        ->assertInertia(fn ($page) => $page
+            ->where('recipe.data.cook_reports_count', 13)
+            ->has('cookReports', 12)
+            ->where('cookReports.0.id', $reports[0]->id)
+            ->where('cookReportsNextPage', 2)
+        );
+
+    $this->get(route('recipes.show', [$this->recipe, 'cook_reports_page' => 2]))
+        ->assertInertia(fn ($page) => $page
+            ->has('cookReports', 1)
+            ->where('cookReports.0.id', $reports[12]->id)
+            ->where('cookReportsNextPage', null)
+        );
+});
+
+test('「もっと見る」の partial reload では「作った！」だけが返り、画面側で連結される', function () {
+    CookReport::factory()->count(13)->for($this->recipe)->create();
+    $version = app(HandleInertiaRequests::class)->version(request());
+
+    $this->withHeaders([
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => (string) $version,
+        'X-Inertia-Partial-Component' => 'recipes/Show',
+        'X-Inertia-Partial-Data' => 'cookReports,cookReportsNextPage',
+    ])->get(route('recipes.show', [$this->recipe, 'cook_reports_page' => 2]))
+        ->assertOk()
+        ->assertJsonCount(1, 'props.cookReports')
+        ->assertJsonPath('props.cookReportsNextPage', null)
+        ->assertJsonMissingPath('props.comments')
+        ->assertJsonPath('mergeProps', ['cookReports']);
+});
+
+test('退会したユーザーの「作った！」は一覧にも件数にも含めない', function () {
+    CookReport::factory()->for($this->recipe)->create();
+    $withdrawn = CookReport::factory()->for($this->recipe)->create();
+    $withdrawn->user->delete();
+
+    $this->get(route('recipes.show', $this->recipe))
+        ->assertInertia(fn ($page) => $page
+            ->where('recipe.data.cook_reports_count', 1)
+            ->has('cookReports', 1)
+        );
+});
+
+test('「作った！」の一覧は件数が増えてもクエリ数が変わらない', function () {
+    $queryCount = function (Recipe $recipe): int {
+        DB::flushQueryLog();
+        $this->get(route('recipes.show', $recipe))->assertOk();
+
+        return count(DB::getQueryLog());
+    };
+    $few = Recipe::factory()->has(CookReport::factory()->count(2))->create();
+    $many = Recipe::factory()->has(CookReport::factory()->count(10))->create();
+
+    DB::enableQueryLog();
+
+    expect($queryCount($many))->toBe($queryCount($few));
 });
