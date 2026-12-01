@@ -15,7 +15,7 @@ class StoreRecipeRequest extends FormRequest
      * 保存時に JPEG へ再エンコードするので、GD で読める形式だけを受け付ける（HEIC は不可）。
      * 縦横の上限は、展開時のメモリ（1px あたり約4バイト）が memory_limit に収まるようにするため。
      */
-    private const IMAGE_RULES = ['mimes:jpeg,png,webp', 'max:5120', 'dimensions:max_width=6000,max_height=6000'];
+    public const IMAGE_RULES = ['mimes:jpeg,png,webp', 'max:5120', 'dimensions:max_width=6000,max_height=6000'];
 
     /**
      * Determine if the user is authorized to make this request.

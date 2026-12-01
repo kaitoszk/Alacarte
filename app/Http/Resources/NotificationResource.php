@@ -7,7 +7,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
 
 /**
- * 通知一覧の1行。NotificationController で actor / recipe / comment を載せてから渡す。
+ * 通知一覧の1行。NotificationController で actor / recipe / comment / cookReport を載せてから渡す。
  */
 class NotificationResource extends JsonResource
 {

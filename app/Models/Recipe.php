@@ -70,6 +70,14 @@ class Recipe extends Model
     }
 
     /**
+     * 「作った！」報告。コメントと同じく、退会したユーザーの報告は表示にも件数にも含めない。
+     */
+    public function cookReports(): HasMany
+    {
+        return $this->hasMany(CookReport::class)->whereHas('user');
+    }
+
+    /**
      * 公開中のレシピに絞る（下書きと、退会したユーザーのレシピを除く）。公開側の一覧・件数には必ず付ける。
      * 退会はユーザーのソフトデリートなので、whereHas('user') で作者が残っているものだけにする。
      *

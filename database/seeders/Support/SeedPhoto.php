@@ -50,6 +50,16 @@ class SeedPhoto
     }
 
     /**
+     * 「作った！」用に、そのレシピの完成写真をもう1枚コピーしてパスを返す（同じ料理を作った写真として使う）。写真がなければ null。
+     */
+    public static function storeForCookReport(string $title): ?string
+    {
+        $file = self::RECIPES[$title] ?? null;
+
+        return $file === null ? null : self::copy("recipes/{$file}", 'cook_reports');
+    }
+
+    /**
      * 手順用の汎用写真（database/seeders/images/steps 配下）からランダムに1枚コピーしてパスを返す。写真がなければ null。
      */
     public static function storeRandomStep(): ?string

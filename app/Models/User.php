@@ -90,6 +90,11 @@ class User extends Authenticatable
         return $this->hasMany(RecipeComment::class);
     }
 
+    public function cookReports(): HasMany
+    {
+        return $this->hasMany(CookReport::class);
+    }
+
     public function commentGoods(): HasMany
     {
         return $this->hasMany(RecipeCommentGood::class);

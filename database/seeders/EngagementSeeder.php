@@ -2,11 +2,14 @@
 
 namespace Database\Seeders;
 
+use App\Models\CookReport;
 use App\Models\Favorite;
 use App\Models\Recipe;
 use App\Models\RecipeComment;
 use App\Models\RecipeCommentGood;
 use App\Models\User;
+use Database\Factories\Support\PlaceholderImage;
+use Database\Seeders\Support\SeedPhoto;
 use Illuminate\Database\Seeder;
 
 class EngagementSeeder extends Seeder
@@ -47,6 +50,19 @@ class EngagementSeeder extends Seeder
                         'comment_id' => $comment->id,
                     ]);
                 }
+            }
+        }
+
+        // 「作った！」は投稿者以外のユーザーから、1レシピあたり0〜3件
+        foreach ($recipes as $recipe) {
+            $cooks = $users->where('id', '!=', $recipe->user_id)->random(fake()->numberBetween(0, 3));
+
+            foreach ($cooks as $cook) {
+                CookReport::factory()->create([
+                    'user_id' => $cook->id,
+                    'recipe_id' => $recipe->id,
+                    'image_path' => SeedPhoto::storeForCookReport($recipe->title) ?? PlaceholderImage::store('cook_reports', 'Cooked'),
+                ]);
             }
         }
     }

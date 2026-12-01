@@ -34,6 +34,8 @@ erDiagram
     users ||--o{ recipe_views : ""
     recipes ||--o{ recipe_views : ""
     users ||--o{ notifications : "notifiable"
+    users ||--o{ cook_reports : ""
+    recipes ||--o{ cook_reports : ""
 
     users {
         bigint id PK
@@ -120,11 +122,19 @@ erDiagram
 
     notifications {
         uuid id PK
-        string type "follow / comment / favorite"
+        string type "follow / comment / favorite / cook_report"
         string notifiable_type
         bigint notifiable_id
         text data "関連する ID の JSON"
         timestamp read_at
+    }
+
+    cook_reports {
+        bigint id PK
+        bigint user_id FK
+        bigint recipe_id FK
+        string image_path
+        string comment "一言(200字まで)"
     }
 ```
 
@@ -148,6 +158,7 @@ erDiagram
 | 14 | meal_plans | 献立情報 | ○ |
 | 15 | recipe_views | レシピ閲覧履歴 | ○ |
 | 16 | notifications | 通知 | ○ |
+| 17 | cook_reports | 「作った！」報告 | ○ |
 
 ## マイグレーション作成順（依存順）
 
@@ -164,7 +175,8 @@ erDiagram
 11. meal_plans
 12. recipe_views
 13. notifications
-14. admin_users（後回し分）
+14. cook_reports
+15. admin_users（後回し分）
 
 ---
 
@@ -349,7 +361,7 @@ users とほぼ同一構造（handle なし、image_path）。
 
 ## 16. notifications / 通知
 
-Laravel 標準の database 通知（`php artisan make:notifications-table` で生成）。フォローされた・自分のレシピにコメントが付いた・自分のレシピがお気に入りされた、の3種類を記録する。自分自身の操作では作らない。
+Laravel 標準の database 通知（`php artisan make:notifications-table` で生成）。フォローされた・自分のレシピにコメントが付いた・自分のレシピがお気に入りされた・自分のレシピに「作った！」が付いた、の4種類を記録する。自分自身の操作では作らない。
 キューは使わず、操作と同じリクエスト内で書き込む。ヘッダーに未読数を出し、通知一覧（`/notifications`）を開くと未読をすべて既読にする。古い行は消さない。
 
 **設計方針の例外**: Laravel 標準に合わせ、PK は uuid、通知先は polymorphic（`notifiable_type` / `notifiable_id`）で FK 制約を張らない。
@@ -357,15 +369,36 @@ Laravel 標準の database 通知（`php artisan make:notifications-table` で�
 | カラム | 型 | Null | 制約・備考 |
 |---|---|---|---|
 | id | char(36) | | PK（uuid） |
-| type | varchar(255) | | `follow` / `comment` / `favorite`。クラス名を変えても読めるよう、各 Notification の `databaseType()` で短い名前を保存する |
+| type | varchar(255) | | `follow` / `comment` / `favorite` / `cook_report`。クラス名を変えても読めるよう、各 Notification の `databaseType()` で短い名前を保存する |
 | notifiable_type / notifiable_id | varchar(255) / bigint unsigned | | 通知を受け取るユーザー（`App\Models\User`）。複合インデックス |
-| data | text | | 関連する ID だけの JSON。follow: `actor_id` / comment: `actor_id, recipe_id, comment_id` / favorite: `actor_id, recipe_id` |
+| data | text | | 関連する ID だけの JSON。follow: `actor_id` / comment: `actor_id, recipe_id, comment_id` / favorite: `actor_id, recipe_id` / cook_report: `actor_id, recipe_id, cook_report_id` |
 | read_at | timestamp | ○ | 既読にした時刻。null なら未読 |
 | created_at / updated_at | timestamp | ○ | |
 
 - 名前やレシピタイトルは保存せず、一覧の表示時に ID から種類ごとにまとめて引く（名前の変更を反映するため）
-- フォロー解除・お気に入り解除・コメント削除をしても通知は消さない。退会したユーザーや削除されたレシピ・コメントを指す通知は、一覧の表示時に除く
+- フォロー解除・お気に入り解除・コメント削除・「作った！」の削除をしても通知は消さない。退会したユーザーや削除されたレシピ・コメント・「作った！」を指す通知は、一覧の表示時に除く
 - 同じ相手が解除→再操作した場合の重複はまとめない（二重操作は firstOrCreate で新しく作られたときだけ通知するので増えない）
+
+## 17. cook_reports / 「作った！」報告
+
+レシピを実際に作ったことを、写真1枚と一言で報告する（クックパッドの「つくれぽ」にあたる）。レシピ詳細に件数と一覧を出し、レシピを選ぶときの安心材料にする。
+
+- 写真と一言はどちらも必須。写真はレシピの画像と同じく JPEG に作り直して storage（`cook_reports/`）に置き、DB にはパスだけを持つ
+- 同じユーザーが同じレシピに何度でも報告できる（作るたびに報告する想定。ユニーク制約なし）
+- 自分のレシピには報告できない（403、`CookReportPolicy::create`）。下書きには報告できない（404、`RecipePolicy::interact`）
+- 編集はできない。削除は本人のみ（`CookReportPolicy::delete`）の物理削除で、写真のファイルも消す
+- 報告が付くとレシピの投稿者に `cook_report` 通知を作る
+- 詳細では新しい順に12件ずつ出し、続きは「もっと見る」（`cook_reports_page` の partial reload）で後ろに連結する
+- 退会したユーザーの報告は、コメントと同じく一覧にも件数にも含めない
+
+| カラム | 型 | Null | 制約・備考 |
+|---|---|---|---|
+| id | bigint unsigned | | PK, AI |
+| user_id | bigint unsigned | | FK → users.id, onDelete cascade |
+| recipe_id | bigint unsigned | | FK → recipes.id, onDelete cascade（レシピはソフトデリートのため行は残る。詳細が 404 になるので表示されない） |
+| image_path | varchar(255) | | 写真のパス（public ディスク） |
+| comment | varchar(200) | | 一言 |
+| created_at / updated_at | timestamp | ○ | |
 
 ## Topページ2フィードのクエリ方針
 

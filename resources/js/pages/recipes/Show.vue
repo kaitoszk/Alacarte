@@ -2,6 +2,7 @@
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import InputError from '@/components/InputError.vue';
 import CommentSection from '@/components/recipes/CommentSection.vue';
+import CookReportSection from '@/components/recipes/CookReportSection.vue';
 import CookingMode from '@/components/recipes/CookingMode.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -10,14 +11,18 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { formatMonthDayWithWeekday } from '@/lib/date';
 import { scaleQuantity } from '@/lib/quantity';
 import { type BreadcrumbItem, type SharedData } from '@/types';
-import type { Recipe, RecipeComment } from '@/types/recipe';
+import type { CookReport, Recipe, RecipeComment } from '@/types/recipe';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { CalendarPlus, ChefHat, Clock, Eye, Heart, ImageOff, Minus, Plus, ShoppingCart, UserCheck, UserPlus, Users } from 'lucide-vue-next';
+import { CalendarPlus, Camera, ChefHat, Clock, Eye, Heart, ImageOff, Minus, Plus, ShoppingCart, UserCheck, UserPlus, Users } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 const props = defineProps<{
     recipe: { data: Recipe };
     comments: { data: RecipeComment[] };
+    /** 「作った！」。「もっと見る」で後ろに連結される */
+    cookReports: CookReport[];
+    /** 「作った！」の次のページ。null なら全件表示済み */
+    cookReportsNextPage: number | null;
     isFollowingAuthor: boolean;
     isInCart: boolean;
     /** 献立に追加できる日付（Y-m-d、日本時間の今日〜13日後）。ゲストは空 */
@@ -201,6 +206,13 @@ const destroy = () => {
                     <span v-else-if="!isDraft" class="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1" aria-label="お気に入り数">
                         <Heart class="h-4 w-4" />{{ recipe.favorites_count }}
                     </span>
+                    <a
+                        v-if="!isDraft"
+                        href="#cook-reports"
+                        class="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 hover:bg-accent"
+                        aria-label="作った！の件数"
+                        ><Camera class="h-4 w-4" />作った！{{ recipe.cook_reports_count ?? 0 }}</a
+                    >
 
                     <Button v-if="!isDraft && !isLoggedIn" variant="outline" size="sm" class="gap-1.5 rounded-full" as-child>
                         <Link :href="route('login')"><CalendarPlus class="h-4 w-4" />献立に追加</Link>
@@ -367,6 +379,15 @@ const destroy = () => {
                     <CookingMode v-model:open="isCookingModeOpen" :title="recipe.title" :steps="recipe.steps" />
                 </section>
             </div>
+
+            <CookReportSection
+                v-if="!isDraft"
+                :recipe-id="recipe.id"
+                :count="recipe.cook_reports_count ?? 0"
+                :reports="cookReports"
+                :next-page="cookReportsNextPage"
+                :is-owner="isOwner"
+            />
 
             <CommentSection v-if="!isDraft" :recipe-id="recipe.id" :comments="comments.data" />
         </div>
